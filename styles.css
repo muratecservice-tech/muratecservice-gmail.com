@@ -59,3 +59,14 @@
 
 /* V1.8.3 technical indicator panels */
 .chart-panel-title{font-size:13px;margin:18px 0 4px;color:#344a64}.indicator-canvas{height:132px;margin-top:5px}
+
+/* V1.8.4 technical indicator panels */
+canvas.indicator-canvas{display:block!important;width:100%!important;height:148px!important;min-height:148px;background:#fff;border:1px solid var(--line);border-radius:10px;margin:6px 0 14px}
+.chart-panel-title{display:block!important;margin:20px 0 6px;font-size:15px;font-weight:800;color:#243c58}
+.indicator-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.indicator-value{background:#f3f7fb;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.indicator-value span{display:block;font-size:11px;color:var(--muted)}
+.indicator-value strong{display:block;font-size:17px;overflow-wrap:anywhere}
+.indicator-value small{display:block;font-size:10px;color:var(--muted)}
+.indicator-state{display:inline-block;padding:3px 7px;border-radius:20px;background:#e5f0ff;color:#1d5a9c;font-size:11px;font-weight:800}
+@media(max-width:520px){.indicator-values{grid-template-columns:repeat(2,minmax(0,1fr))}canvas.indicator-canvas{height:138px!important;min-height:138px}}

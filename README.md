@@ -51,3 +51,7 @@
 
 ## V1.6.7 歷史資料建庫修正
 請參閱 `README_V167_ANDROID.md`。本版新增雲端 FinMind 歷史建庫 workflow，Token 必須設定為 GitHub Actions Secret `FINMIND_TOKEN`。
+
+
+## V1.8.3
+請參閱 `README_V183_CANONICAL_TOP10.md`：共用雲端 TOP 10、K 線自動重繪及成交量／MACD／KD 指標面板。
