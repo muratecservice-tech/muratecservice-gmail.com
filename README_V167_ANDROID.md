@@ -28,3 +28,20 @@
 - 本流程下載的是 FinMind `TaiwanStockPrice` 未還原日價；除權息調整資料若用於長期報酬回測，應另評估 `TaiwanStockPriceAdj`。
 - 手機端仍需在前景按同步按鈕；同步後資料存於 IndexedDB。此版不提供 App 完全關閉時背景下載。
 - 原本 `FINMIND_TOKEN` 若曾存在手機 IndexedDB，仍留在原裝置；本版雲端建庫只讀取 GitHub Actions Secret，不會把 Token 放進 JSON 檔。
+
+## V1.6.7.1 自動續跑修正（本次更新）
+- `history-backfill.yml` 新增每小時自動排程（UTC 每小時第 17 分），不需要手機安裝 Python，也不需要手機保持開啟。
+- 手動執行時 `batch_index` 預設為 `auto`，自動依 `manifest.json` 找到第一個尚未完成的批次；也保留 0–3 手動選擇。
+- FinMind 回傳 HTTP 402／status 402 時，工作流程會標記為額度等待，不再把它當成程式故障；下一個整點排程再自動重試。
+- 下載先寫入暫存檔，整批成功才取代正式 `part-XXX.jsonl.gz` 並更新 manifest，避免 402 或中途錯誤留下不完整歷史檔。
+- 已完成批次不會被 auto 模式重抓。所有批次完成後，排程會顯示已完成並停止下載。
+
+### 更新方式
+1. 在 GitHub Repository 的 `main` 分支，使用本更新包覆蓋 `cloud_history.py`。
+2. 覆蓋 `.github/workflows/history-backfill.yml`（請保留此完整路徑）。
+3. Commit changes。
+4. 到 Actions → TWSE historical backfill，手動執行一次並選 `auto`。此後每小時會自動尋找下一個未完成批次。
+5. 若遇到 402，該次會顯示 quota wait；不用手動重跑，等下一次排程即可。
+6. 完成條件：Repository 的 `data/history/manifest.json` 出現所有批次（依最新股票清單可能是 4 批）。
+
+注意：GitHub Actions 的排程時間以 UTC 計算；每小時排程不是即時通知。若 GitHub 暫停排程或服務延遲，下一次工作可能稍晚啟動。`FINMIND_TOKEN` Secret 保持原樣，不需重新建立，也不要將 Token 寫入程式。
