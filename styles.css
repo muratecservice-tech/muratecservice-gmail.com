@@ -48,3 +48,8 @@
   .action-grid{max-width:560px}
 }
 @media(min-width:1300px){.top10-item{grid-template-columns:60px minmax(320px,1.8fr) minmax(260px,1.2fr) minmax(150px,.8fr) 140px}.top10-meta{font-size:14px}}
+
+/* V1.8.1 TOP10 one-tap chart actions */
+.top10-actions{display:flex;flex-direction:column;gap:5px}.top10-actions button{white-space:nowrap}.top10-chart{padding:7px 6px;font-size:11px;background:#e8f0f8;color:#24496d;border:1px solid #c8d7e7}.top10-item{grid-template-columns:30px minmax(0,1fr) 42px 78px}
+@media(max-width:390px){.top10-item{grid-template-columns:26px minmax(0,1fr) 36px 68px}.top10-actions button{font-size:9px;padding:5px 3px}}
+@media(min-width:769px){.top10-actions{grid-column:5;grid-row:1;min-width:120px}.top10-item{grid-template-columns:54px minmax(260px,1.7fr) minmax(130px,.8fr) 120px 140px}}

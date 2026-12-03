@@ -34,7 +34,7 @@
 </section>
 <section class="view" id="view-chart">
  <div class="page-title"><span class="pill">K-LINE WORKBENCH</span><h2>K 線工作台</h2><p>MA5／20／60、KD、MACD、ATR、型態及缺口候選。</p></div>
- <div class="card"><label>股票<input id="chartSearch" list="stockOptions" placeholder="輸入股票代號或名稱"></label><div class="form-grid"><label>分析週期<select id="chartHorizon"><option>短線</option><option>波段</option></select></label><label>顯示期間<select id="chartRange"><option value="120">近120根</option><option value="240" selected>近240根</option><option value="750">近三年</option></select></label></div><button class="primary wide" id="drawChartBtn">繪製 K 線</button><canvas id="klineCanvas" height="320"></canvas><div id="chartSummary" class="muted"></div></div>
+ <div class="card"><label>選擇 TOP 10 上市股票<select id="chartStockSelect"><option value="">請先同步行情或產生 TOP 10 排名</option></select></label><div class="form-grid"><label>分析週期<select id="chartHorizon"><option>短線</option><option>波段</option></select></label><label>顯示期間<select id="chartRange"><option value="120">近120根</option><option value="240" selected>近240根</option><option value="750">近三年</option></select></label></div><button class="primary wide" id="drawChartBtn">顯示所選股票 K 線</button><canvas id="klineCanvas" height="320"></canvas><div id="chartSummary" class="muted"></div></div>
  <div class="card"><h3>型態候選辨識</h3><div id="patterns" class="empty">繪製圖表後顯示十字線、錘子線、流星線、跳空缺口等候選。</div></div>
 </section>
 <section class="view" id="view-backtest">
