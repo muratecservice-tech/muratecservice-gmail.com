@@ -1,0 +1,16 @@
+{
+  "version": "1.6.7",
+  "start_date": "2023-11-29",
+  "end_date": "2026-12-03",
+  "batch_size": 350,
+  "total_stocks": 1100,
+  "parts": [
+    {
+      "batch": 0,
+      "file": "part-000.jsonl.gz",
+      "stocks": 350,
+      "rows": 253650,
+      "updated_at": "2026-12-03T05:52:23.398554+00:00"
+    }
+  ]
+}
