@@ -1,5 +1,5 @@
 {
-  "name": "台股 AI 智慧投資 V1.6.6",
+  "name": "台股 AI 智慧投資 V1.6.7",
   "short_name": "台股AI",
   "start_url": "./",
   "scope": "./",
@@ -7,7 +7,7 @@
   "background_color": "#eef3f9",
   "theme_color": "#14243a",
   "lang": "zh-Hant",
-  "description": "個人台股研究與規則式選股工具",
+  "description": "個人台股研究、雲端歷史日K建庫與規則式選股工具",
   "icons": [
     {
       "src": "./icons/icon-192.png",

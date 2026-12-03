@@ -47,3 +47,7 @@
 
 ## 來源程式
 本原型以使用者提供的 V1.6.4 `app.py`、`all_market.py` 與 README 功能規格為移植依據。短線／波段評分、流動性門檻、追高警示及突破規則依 V1.6.4 `score_one_stock` 邏輯移植為 JavaScript；手機版資料層改用 IndexedDB。
+
+
+## V1.6.7 歷史資料建庫修正
+請參閱 `README_V167_ANDROID.md`。本版新增雲端 FinMind 歷史建庫 workflow，Token 必須設定為 GitHub Actions Secret `FINMIND_TOKEN`。
