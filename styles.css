@@ -79,3 +79,11 @@ canvas.indicator-canvas{display:block!important;width:100%!important;height:148p
 #view-chart .indicator-value{min-width:0;overflow-wrap:anywhere}
 @media(min-width:700px){#view-chart .indicator-values{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:520px){#view-chart #chartIndicatorsCard{padding:14px;margin:12px 0}#view-chart canvas#volumeCanvas,#view-chart canvas#macdCanvas,#view-chart canvas#kdCanvas{height:150px!important;min-height:150px!important;margin-bottom:16px!important}#view-chart .chart-panel-title{font-size:15px!important}}
+
+/* V1.9.0 watchlist and custom stock evaluation */
+.watch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.watch-row strong,.watch-row small{display:block}.watch-row small{color:var(--muted);margin-top:4px}
+.watch-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.watch-actions button{font-size:11px;padding:7px 9px}
+#view-watchlist .card{margin-bottom:14px}
+#view-watchlist input{width:100%}
+@media(max-width:520px){.watch-row{align-items:flex-start;flex-direction:column}.watch-actions{width:100%;justify-content:flex-start}.watch-actions button{flex:1}}

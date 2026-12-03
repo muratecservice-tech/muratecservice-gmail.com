@@ -4,13 +4,13 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#14243a"><meta name="description" content="台股 AI 智慧投資儀表板 V1.8 手機與桌面雙介面｜GitHub 雲端更新、上市股票 TOP 10">
   <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
-  <title>台股 AI 智慧投資｜V1.8.4 技術指標工作台</title>
+  <title>台股 AI 智慧投資｜V1.9.0 雙模式架構</title>
 </head>
 <body>
-<header class="topbar"><div><div class="eyebrow">PERSONAL STOCK WORKSTATION</div><h1>台股 AI 智慧投資</h1><p id="subtitle">V1.8.4 技術指標工作台｜GitHub 雲端排名・手機／電腦共用評分</p></div><button id="installBtn" class="ghost hidden">安裝</button></header>
+<header class="topbar"><div><div class="eyebrow">PERSONAL STOCK WORKSTATION</div><h1>台股 AI 智慧投資</h1><p id="subtitle">V1.9.0 雙模式架構｜TOP 10・自選評估・個人追蹤</p></div><button id="installBtn" class="ghost hidden">安裝</button></header>
 <section class="status-strip"><span id="dataStatus">本機資料庫尚未建立</span><span id="todayLabel"></span></section>
 <nav class="tabs" id="tabs">
- <button class="tab active" data-view="home">總覽</button><button class="tab" data-view="market">全市場</button><button class="tab" data-view="entry">進場決策</button><button class="tab" data-view="chart">K線工作台</button><button class="tab" data-view="backtest">三年回測</button><button class="tab" data-view="more">其他分析</button><button class="tab" data-view="settings">設定</button>
+ <button class="tab active" data-view="home">總覽</button><button class="tab" data-view="market">全市場</button><button class="tab" data-view="entry">進場決策</button><button class="tab" data-view="chart">K線工作台</button><button class="tab" data-view="watchlist">我的追蹤</button><button class="tab" data-view="backtest">三年回測</button><button class="tab" data-view="more">其他分析</button><button class="tab" data-view="settings">設定</button>
 </nav>
 <main>
 <section class="view active" id="view-home">
@@ -38,6 +38,13 @@
  <div class="card chart-indicators-card" id="chartIndicatorsCard"><h3>技術指標分析</h3><h3 class="chart-panel-title">成交量與 5 日均量</h3><canvas id="volumeCanvas" class="indicator-canvas" height="140" aria-label="成交量與五日均量圖"></canvas><h3 class="chart-panel-title">MACD（DIF／訊號線／柱狀體）</h3><canvas id="macdCanvas" class="indicator-canvas" height="140" aria-label="MACD 技術指標圖"></canvas><h3 class="chart-panel-title">KD（K／D）</h3><canvas id="kdCanvas" class="indicator-canvas" height="140" aria-label="KD 技術指標圖"></canvas><div id="chartIndicatorValues" class="indicator-values" aria-live="polite"><div class="empty">繪製 K 線後顯示最新成交量、MACD 與 KD 數值。</div></div><div id="chartSummary" class="muted"></div></div>
  <div class="card"><h3>型態候選辨識</h3><div id="patterns" class="empty">繪製圖表後顯示十字線、錘子線、流星線、跳空缺口等候選。</div></div>
 </section>
+<section class="view" id="view-watchlist">
+ <div class="page-title"><span class="pill">MY WATCHLIST</span><h2>自選個股與追蹤清單</h2><p>可輸入上市股票代號進行評估，並保存個人追蹤清單。雲端共用需完成 Supabase 設定。</p></div>
+ <div class="card"><h3>自選個股評估</h3><div class="form-grid"><label>上市股票代號／名稱<input id="customStockInput" list="stockOptions" placeholder="例如 2383 或台光電"></label><label>分析週期<select id="customHorizon"><option>短線</option><option>波段</option></select></label></div><button class="primary wide" id="customEvaluateBtn">評估這檔股票</button><div id="customEvalResult" class="muted small">輸入上市股票代號，使用本機已保存日 K 進行分析。</div></div>
+ <div class="card"><h3>新增個人追蹤股票</h3><div class="form-grid"><label>股票代號<input id="watchStockInput" inputmode="numeric" placeholder="例如 2383"></label><label>分類<select id="watchCategory"><option>觀察</option><option>持有</option><option>重點追蹤</option></select></label></div><label>追蹤原因／備註<input id="watchNoteInput" placeholder="例如：等待回檔、觀察突破"></label><button class="primary wide" id="addWatchBtn">加入我的追蹤清單</button><div id="watchSyncStatus" class="muted small">本機保存模式；設定 Supabase 後可跨裝置同步。</div></div>
+ <div class="card"><div class="section-head"><h3>我的追蹤股票</h3><button class="small-btn" id="exportWatchBtn">匯出清單</button></div><div id="watchListRows" class="empty">尚未加入追蹤股票。</div></div>
+ <div class="card"><h3>跨裝置同步設定</h3><p class="muted small">請管理者先建立 Supabase 專案，設定網址與 anon key，並執行隨 ZIP 提供的 SQL。不要將 service_role key 放入網站。</p><div class="form-grid"><label>Supabase Project URL<input id="supabaseUrlInput" placeholder="https://xxxx.supabase.co"></label><label>Supabase anon key<input id="supabaseAnonInput" placeholder="公開 anon key"></label></div><div class="form-grid"><label>登入 Email<input id="supabaseEmail" type="email" placeholder="登入 Email"></label><label>密碼<input id="supabasePassword" type="password" placeholder="密碼"></label></div><div class="action-grid"><button id="supabaseSaveBtn">保存連線設定</button><button id="supabaseLoginBtn">登入並同步</button></div><button id="supabaseLogoutBtn" class="ghost wide">登出雲端帳號</button><div id="supabaseMsg" class="muted small">未設定雲端同步。追蹤清單目前只保存在本機。</div></div>
+</section>
 <section class="view" id="view-backtest">
  <div class="page-title"><span class="pill">BACKTEST</span><h2>三年策略回測中心</h2><p>使用本機保存的歷史日K；不會為了回測自動下載資料。</p></div>
  <div class="card"><div class="form-grid"><label>股票代號<input id="btStocks" placeholder="例如 2330,2383,2344"></label><label>策略<select id="btHorizon"><option>短線</option><option>波段</option><option>兩種都跑</option></select></label><label>初始資金<input id="btCapital" type="number" value="500000" step="50000"></label><label>回測期間<select id="btYears"><option value="3" selected>近3年</option><option value="2">近2年</option><option value="1">近1年</option></select></label><label>手續費率<input id="btFee" type="number" value="0.001425" step="0.0001"></label><label>證交稅率<input id="btTax" type="number" value="0.003" step="0.0001"></label><label>單邊滑價<input id="btSlip" type="number" value="0.001" step="0.0001"></label></div><button class="primary wide" id="runBacktest">執行規則策略回測</button><p class="muted small">注意：需先匯入或取得足夠的近三年日K。回測結果受資料完整性及歷史股票池影響。</p></div>
@@ -63,5 +70,5 @@
 </main>
 <footer>V1.8.4 Technical Indicators · TWSE Listed Only · AI 起漲型 TOP 10<br><span>僅供個人研究參考，不構成投資建議或自動下單指令。</span></footer>
 <div id="toast" class="toast"></div>
-<script src="app.js"></script>
+<script src="supabase-config.js"></script><script src="app.js"></script>
 </body></html>
