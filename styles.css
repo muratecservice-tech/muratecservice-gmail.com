@@ -53,3 +53,6 @@
 .top10-actions{display:flex;flex-direction:column;gap:5px}.top10-actions button{white-space:nowrap}.top10-chart{padding:7px 6px;font-size:11px;background:#e8f0f8;color:#24496d;border:1px solid #c8d7e7}.top10-item{grid-template-columns:30px minmax(0,1fr) 42px 78px}
 @media(max-width:390px){.top10-item{grid-template-columns:26px minmax(0,1fr) 36px 68px}.top10-actions button{font-size:9px;padding:5px 3px}}
 @media(min-width:769px){.top10-actions{grid-column:5;grid-row:1;min-width:120px}.top10-item{grid-template-columns:54px minmax(260px,1.7fr) minmax(130px,.8fr) 120px 140px}}
+
+/* V1.8.2 resumable streamed history sync */
+.history-progress{height:10px;margin:12px 0 8px;background:#e4eaf1;border-radius:20px;overflow:hidden}.history-progress #historyProgressBar{height:100%;width:0;background:linear-gradient(90deg,#2369aa,#39a2a0);transition:width .25s ease}
