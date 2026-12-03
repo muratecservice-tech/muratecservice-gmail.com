@@ -19,11 +19,13 @@ jobs:
           python-version: '3.12'
       - name: Fetch official TWSE daily snapshot
         run: python cloud_update.py
-      - name: Publish snapshot for GitHub Pages
+      - name: Build canonical TOP 10 ranking
+        run: python build_ranking.py
+      - name: Publish snapshot and canonical ranking for GitHub Pages
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/latest.json data/status.json
+          git add data/latest.json data/status.json data/ranking.json
           if git diff --cached --quiet; then
             echo "No snapshot change to publish"
           else
