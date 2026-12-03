@@ -1,13 +1,13 @@
 {
-  "name": "台股 AI 智慧投資 V1.6.7",
-  "short_name": "台股AI",
+  "name": "台股 AI 起漲型 TOP 10 V1.8",
+  "short_name": "台股TOP10",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#eef3f9",
   "theme_color": "#14243a",
   "lang": "zh-Hant",
-  "description": "個人台股研究、雲端歷史日K建庫與規則式選股工具",
+  "description": "手機與桌面雙介面；僅追蹤台灣上市股票的起漲型短線前十名評分工具",
   "icons": [
     {
       "src": "./icons/icon-192.png",
