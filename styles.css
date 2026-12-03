@@ -70,3 +70,12 @@ canvas.indicator-canvas{display:block!important;width:100%!important;height:148p
 .indicator-value small{display:block;font-size:10px;color:var(--muted)}
 .indicator-state{display:inline-block;padding:3px 7px;border-radius:20px;background:#e5f0ff;color:#1d5a9c;font-size:11px;font-weight:800}
 @media(max-width:520px){.indicator-values{grid-template-columns:repeat(2,minmax(0,1fr))}canvas.indicator-canvas{height:138px!important;min-height:138px}}
+
+/* V1.8.5 mobile indicator visibility and layout fix */
+#view-chart #chartIndicatorsCard{display:block!important;visibility:visible!important;overflow:visible!important;min-height:0!important}
+#view-chart #chartIndicatorsCard .chart-panel-title{display:block!important;visibility:visible!important;margin:16px 0 6px!important}
+#view-chart canvas#volumeCanvas,#view-chart canvas#macdCanvas,#view-chart canvas#kdCanvas{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:148px!important;min-height:148px!important;max-width:100%!important;background:#fff;border:1px solid var(--line);border-radius:10px;margin:6px 0 14px!important}
+#view-chart .indicator-values{display:grid!important;visibility:visible!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#view-chart .indicator-value{min-width:0;overflow-wrap:anywhere}
+@media(min-width:700px){#view-chart .indicator-values{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){#view-chart #chartIndicatorsCard{padding:14px;margin:12px 0}#view-chart canvas#volumeCanvas,#view-chart canvas#macdCanvas,#view-chart canvas#kdCanvas{height:150px!important;min-height:150px!important;margin-bottom:16px!important}#view-chart .chart-panel-title{font-size:15px!important}}
