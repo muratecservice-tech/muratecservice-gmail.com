@@ -1,2 +1,49 @@
-# muratecservice-gmail.com
-taiwan-stock-ai
+# 台股 AI 智慧投資儀表板 V1.6.5 Phone Only（第一階段可執行原型）
+
+## 目標規格
+- Phone only：不需要家用電腦常駐運算。
+- free first：靜態 PWA 可免費託管；不使用付費 AI API。
+- phone only storage：股票資料、FinMind Token、掃描與回測紀錄存在手機瀏覽器 IndexedDB。
+- daily：以日線收盤資料更新，不提供券商等級即時行情。
+- important alerts：App 開啟時顯示重要突破／追高／低流動性訊號。真正關閉 App 後的可靠背景推播需額外 Push Server，本免費純手機版不承諾背景推播。
+
+## 目前原型已實作
+- PWA 手機自適應介面、離線 Shell 快取。
+- IndexedDB 本機資料庫、完整 JSON 備份／還原、OHLCV CSV 匯入／匯出。
+- FinMind API Token 本機保存；TaiwanStockInfo 股票池更新；TaiwanStockPrice 日K分批更新與本機 500 次／滾動 60 分鐘保守請求限制、續掃游標。
+- 規則引擎：MA5/20/60、RSI、MACD、KD、ATR、量比、20 日平均成交金額、短線／波段分數、低流動性、突破及追高警示。
+- 短線／波段 TOP 20、進場區／停損／第一與第二目標／R-R、K線圖、型態候選、KD 條件掃描、規則式研究報告。
+- 三年回測入口：對手機已保存的歷史日K執行短線／波段規則回測，納入手續費、證交稅及滑價，匯出交易明細。
+
+## 尚未完成／重要限制
+1. 這是 V1.6.5.0 手機端可執行移植原型，不宣稱已完成 V1.6.4 所有模組的逐欄位完全等價移植。法人／融資融券／基本面模組目前可讀取已保存資料，但專用資料下載 UI 與原版所有報表仍需下一階段補齊。
+2. FinMind API 直接從手機瀏覽器呼叫可能受到 CORS、瀏覽器或網路環境限制。若連線失敗，可匯入 CSV；不要使用不可信任的公開 CORS Proxy，避免 Token 外洩。
+3. FinMind Token 存在手機 IndexedDB，僅供個人使用；同源 JavaScript 可讀取，不等同硬體安全金鑰保管。
+4. 全市場首度建立三年日K資料需大量 API 呼叫，免費額度不可能瞬間完成。請分批更新，並遵守供應商授權及額度規則。
+5. 本機 IndexedDB 會受手機瀏覽器儲存政策、清除網站資料及裝置空間影響。重要資料必須定期匯出 JSON 備份；若「phone only」代表資料絕不離開手機，請勿將備份上傳雲端。
+6. 三年回測只對手機已保存資料進行。若沒有完整三年資料，結果不能稱為完整三年回測。現有原型回測尚未完整重現原版所有撮合細節、除權息調整、下市股歷史股票池、漲跌停排隊、部分成交及資金占用模型；需與 V1.6.4 原始回測逐筆驗證後才能作正式績效參考。
+7. PWA 推播：本版重要訊號在 App 開啟時顯示。iOS／Android 關閉 App 後的背景推播通常需要 Push Server／通知服務；在「免費、純手機資料」條件下不提供可靠背景推播。
+
+## 免費部署（GitHub Pages）
+1. 建立私人或公開 GitHub repository（若使用公開 repository，請注意本資料夾只有程式，不要加入任何 Token 或個人資料）。
+2. 上傳 `index.html`、`styles.css`、`app.js`、`manifest.webmanifest`、`sw.js`。
+3. Repository → Settings → Pages → Deploy from a branch → 選 `main` 與 `/root` → Save。
+4. 等待 GitHub Pages 提供 HTTPS 網址後，用手機 Chrome／Safari 開啟。
+5. Android Chrome：瀏覽器選單 → 安裝應用程式／加入主畫面。iPhone Safari：分享 → 加入主畫面。
+6. 第一次開啟先在「設定」測試 FinMind API；若瀏覽器回報 CORS，改用行情 CSV 匯入，不要把 Token 貼到公開 Issue 或程式碼。
+
+## 從 V1.6.4 搬移舊 SQLite 歷史資料（一次性，可選）
+1. 將本專案中的 `匯出舊版SQLite供手機匯入.py` 複製到有 `stock_dashboard.db` 的 V1.6.4 資料夾，或直接使用完整路徑。
+2. 在 Windows PowerShell 執行：`py 匯出舊版SQLite供手機匯入.py "C:\你的資料夾\stock_dashboard.db"`。
+3. 產生 `phone_migration_prices.csv` 後，透過 USB、AirDrop 或你信任的方式傳到手機。
+4. 在手機 PWA 的「設定 → 匯入 OHLCV CSV」匯入。資料匯入後，回測與掃描只在手機執行。
+5. 此工具只匯出日K，不匯出 FinMind Token；法人／融資融券及財報快取需另行匯出或重新取得。
+
+## CSV 格式
+至少需要欄位：`date,stock_id,stock_name,open,max,min,close,Trading_Volume,Trading_money`。可使用常見同義欄名：`high/low/volume/amount` 或中文欄名 `日期/代號/股票/開盤價/最高價/最低價/收盤價/成交量/成交金額`。
+
+## 本機測試
+可使用任一靜態 HTTPS hosting。若要在電腦本機測試，可在專案資料夾執行 `python -m http.server 8000`，但此方式僅供測試；手機正式安裝 PWA 需要 HTTPS 或 localhost secure context。
+
+## 來源程式
+本原型以使用者提供的 V1.6.4 `app.py`、`all_market.py` 與 README 功能規格為移植依據。短線／波段評分、流動性門檻、追高警示及突破規則依 V1.6.4 `score_one_stock` 邏輯移植為 JavaScript；手機版資料層改用 IndexedDB。

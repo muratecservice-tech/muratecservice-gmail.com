@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#14243a"><meta name="description" content="台股 AI 智慧投資儀表板 V1.6.5 手機獨立版">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+  <title>台股 AI 智慧投資｜V1.6.5 Phone</title>
+</head>
+<body>
+<header class="topbar"><div><div class="eyebrow">PERSONAL STOCK WORKSTATION</div><h1>台股 AI 智慧投資</h1><p id="subtitle">V1.6.5 Phone Only｜規則引擎・本機資料</p></div><button id="installBtn" class="ghost hidden">安裝</button></header>
+<section class="status-strip"><span id="dataStatus">本機資料庫尚未建立</span><span id="todayLabel"></span></section>
+<nav class="tabs" id="tabs">
+ <button class="tab active" data-view="home">總覽</button><button class="tab" data-view="market">全市場</button><button class="tab" data-view="entry">進場決策</button><button class="tab" data-view="chart">K線工作台</button><button class="tab" data-view="backtest">三年回測</button><button class="tab" data-view="more">其他分析</button><button class="tab" data-view="settings">設定</button>
+</nav>
+<main>
+<section class="view active" id="view-home">
+ <div class="hero"><div><span class="pill">PHONE ONLY</span><h2>每日投資總覽</h2><p>行情與分析資料保存在這支手機的瀏覽器中。</p></div><div class="hero-icon">📈</div></div>
+ <div class="grid metrics"><article class="metric"><label>已保存股票</label><strong id="mStocks">0</strong></article><article class="metric"><label>已保存日K</label><strong id="mBars">0</strong></article><article class="metric"><label>短線候選</label><strong id="mShort">0</strong></article><article class="metric"><label>波段候選</label><strong id="mSwing">0</strong></article></div>
+ <div class="card"><div class="section-head"><h3>快速操作</h3><span class="muted">本機資料</span></div><div class="action-grid"><button class="primary" data-goto="market">開始全市場掃描</button><button data-goto="entry">個股進場評估</button><button data-goto="backtest">執行三年回測</button><button data-goto="settings">更新行情資料</button></div></div>
+ <div class="card"><div class="section-head"><h3>今日重要訊號</h3><span class="muted">依已保存資料計算</span></div><div id="homeAlerts" class="empty">匯入或更新行情後，這裡會顯示突破、追高及低流動性警示。</div></div>
+ <div class="card"><h3>資料保存提醒</h3><p class="muted">資料只存在目前手機、目前瀏覽器的 IndexedDB。清除瀏覽資料、移除網站資料或更換手機可能造成資料遺失。請定期使用「匯出完整備份」。</p></div>
+</section>
+<section class="view" id="view-market">
+ <div class="page-title"><span class="pill">SCREENER</span><h2>全市場 AI 選股</h2><p>上市＋上櫃股票池；規則式短線／波段評分。</p></div>
+ <div class="grid metrics"><article class="metric"><label>有效分析</label><strong id="sAnalyzed">0</strong></article><article class="metric"><label>低流動性</label><strong id="sLow">0</strong></article><article class="metric"><label>突破觀察</label><strong id="sBreak">0</strong></article><article class="metric"><label>追高警示</label><strong id="sHot">0</strong></article></div>
+ <div class="card"><div class="form-grid"><label>排行榜<select id="rankType"><option value="short">短線 TOP 20</option><option value="swing">波段 TOP 20</option><option value="low">低流動性觀察</option></select></label><label>最低 20 日均成交金額<input id="liqThreshold" type="number" value="30000000" step="1000000"></label></div><button class="primary wide" id="scanBtn">使用手機已保存資料重新掃描</button><div id="scanMsg" class="muted small">掃描不會呼叫 API，只分析手機已保存的行情。</div></div>
+ <div class="card"><div class="section-head"><h3 id="rankHeading">短線優先觀察 TOP 20</h3><button class="small-btn" id="exportRank">匯出 CSV</button></div><div id="rankTable" class="table-wrap"><div class="empty">目前沒有可分析的日K。請先匯入 CSV 或更新行情。</div></div></div>
+ <div class="card"><h3>突破與追高風險明細</h3><div id="riskTable" class="table-wrap"><div class="empty">掃描後顯示風險明細。</div></div></div>
+</section>
+<section class="view" id="view-entry">
+ <div class="page-title"><span class="pill">ENTRY PLAN</span><h2>個股進場決策</h2><p>短線（約 5–20 交易日）與波段（約 20–60 交易日）比較。</p></div>
+ <div class="card"><label>選擇股票代號／名稱<input id="entrySearch" list="stockOptions" placeholder="例如 2383 或台光電"><datalist id="stockOptions"></datalist></label><button class="primary wide" id="evaluateBtn">評估選定股票</button></div>
+ <div id="entryResult" class="empty">請選擇已保存至少 65 根有效日K的股票。</div>
+</section>
+<section class="view" id="view-chart">
+ <div class="page-title"><span class="pill">K-LINE WORKBENCH</span><h2>K 線工作台</h2><p>MA5／20／60、KD、MACD、ATR、型態及缺口候選。</p></div>
+ <div class="card"><label>股票<input id="chartSearch" list="stockOptions" placeholder="輸入股票代號或名稱"></label><div class="form-grid"><label>分析週期<select id="chartHorizon"><option>短線</option><option>波段</option></select></label><label>顯示期間<select id="chartRange"><option value="120">近120根</option><option value="240" selected>近240根</option><option value="750">近三年</option></select></label></div><button class="primary wide" id="drawChartBtn">繪製 K 線</button><canvas id="klineCanvas" height="320"></canvas><div id="chartSummary" class="muted"></div></div>
+ <div class="card"><h3>型態候選辨識</h3><div id="patterns" class="empty">繪製圖表後顯示十字線、錘子線、流星線、跳空缺口等候選。</div></div>
+</section>
+<section class="view" id="view-backtest">
+ <div class="page-title"><span class="pill">BACKTEST</span><h2>三年策略回測中心</h2><p>使用本機保存的歷史日K；不會為了回測自動下載資料。</p></div>
+ <div class="card"><div class="form-grid"><label>股票代號<input id="btStocks" placeholder="例如 2330,2383,2344"></label><label>策略<select id="btHorizon"><option>短線</option><option>波段</option><option>兩種都跑</option></select></label><label>初始資金<input id="btCapital" type="number" value="500000" step="50000"></label><label>回測期間<select id="btYears"><option value="3" selected>近3年</option><option value="2">近2年</option><option value="1">近1年</option></select></label><label>手續費率<input id="btFee" type="number" value="0.001425" step="0.0001"></label><label>證交稅率<input id="btTax" type="number" value="0.003" step="0.0001"></label><label>單邊滑價<input id="btSlip" type="number" value="0.001" step="0.0001"></label></div><button class="primary wide" id="runBacktest">執行規則策略回測</button><p class="muted small">注意：需先匯入或取得足夠的近三年日K。回測結果受資料完整性及歷史股票池影響。</p></div>
+ <div id="btResults" class="empty">尚未執行回測。</div>
+</section>
+<section class="view" id="view-more">
+ <div class="page-title"><span class="pill">RESEARCH</span><h2>其他分析模組</h2><p>保留 V1.6.4 功能入口；各模組依手機端可取得的資料計算。</p></div>
+ <div class="card"><h3>法人與融資融券籌碼</h3><label>股票<input id="chipSearch" list="stockOptions" placeholder="輸入股票代號"></label><button id="chipBtn">分析本機已匯入籌碼資料</button><div id="chipResult" class="muted">尚無籌碼資料。可由 FinMind 資料更新或匯入資料補齊。</div></div>
+ <div class="card"><h3>基本面分析</h3><label>股票<input id="fundSearch" list="stockOptions" placeholder="輸入股票代號"></label><button id="fundBtn">分析本機已匯入基本面資料</button><div id="fundResult" class="muted">尚無月營收／財報／PER 資料。</div></div>
+ <div class="card"><h3>KD 條件選股</h3><div class="form-grid"><label>條件<select id="kdCondition"><option value="golden">最新日黃金交叉</option><option value="death">最新日死亡交叉</option><option value="above">目前 K &gt; D</option><option value="all">全部</option></select></label><label>RSI 最低門檻<input id="kdRsi" type="number" value="0" min="0" max="100"></label></div><button id="kdScanBtn">掃描 KD 條件</button><div id="kdResult" class="table-wrap"></div></div>
+ <div class="card"><h3>KD 黃金交叉策略回測</h3><div class="form-grid"><label>股票<input id="kdBtStock" list="stockOptions" placeholder="例如 2330"></label><label>停損幅度（%）<input id="kdBtStop" type="number" value="8" min="2" max="20"></label></div><button id="kdBtBtn">執行 KD 策略回測</button><div id="kdBtResult" class="muted">使用已保存日K，下一交易日開盤模擬進場。</div></div>
+ <div class="card"><h3>規則式 AI 研究報告</h3><label>股票<input id="reportSearch" list="stockOptions" placeholder="輸入股票代號"></label><button id="reportBtn">產生規則式研究報告</button><div id="reportResult" class="empty">使用技術分數、趨勢、動能、流動性及風險條件產生可解釋報告。</div></div>
+</section>
+<section class="view" id="view-settings">
+ <div class="page-title"><span class="pill">LOCAL SETTINGS</span><h2>手機資料與設定</h2><p>不使用雲端資料庫；所有股票資料及 Token 僅存於本機瀏覽器。</p></div>
+ <div class="card"><h3>FinMind 連線設定</h3><label>API Token（只儲存在本機）<input id="finmindToken" type="password" autocomplete="off" placeholder="貼上你的 FinMind Token"></label><div class="action-grid"><button id="saveTokenBtn">儲存 Token</button><button id="testApiBtn">測試 API</button></div><p class="muted small">Token 會保存在這支手機的 IndexedDB，任何同源頁面腳本仍可能讀取。請只在可信任的 HTTPS 網址使用，不要把 Token 傳給他人。</p><div id="apiMsg" class="muted"></div></div>
+ <div class="card"><h3>每日行情更新</h3><div class="form-grid"><label>每輪最多股票數<select id="updateLimit"><option>10</option><option selected>30</option><option>50</option><option>100</option></select></label><label>回溯天數<select id="updateDays"><option value="7">重疊補抓7天</option><option value="365">近一年</option><option value="1100">近三年</option></select></label></div><button class="primary wide" id="updateUniverseBtn">取得／更新上市櫃股票清單</button><button class="primary wide" id="updatePricesBtn">開始／繼續更新行情</button><button class="danger wide" id="stopUpdateBtn">停止更新</button><div class="progress"><div id="updateProgress"></div></div><div id="updateMsg" class="muted small">每日收盤後更新；免費 API 額度保守限制 500 次／小時。首次全市場三年資料需多次分批完成。</div></div>
+ <div class="card"><h3>重要訊號通知</h3><p class="muted">允許此手機在儀表板開啟時，收到突破確認與高追高風險通知。iPhone 需先將 PWA 加入主畫面。</p><button id="notifyBtn">啟用重要訊號通知</button><div id="notifyMsg" class="muted small"></div></div>
+ <div class="card"><h3>資料匯入／匯出</h3><label>匯入 OHLCV CSV（可包含多檔股票）<input type="file" id="csvFile" accept=".csv,text/csv"></label><button id="importCsvBtn" class="wide">匯入 CSV 日K資料</button><label>匯入完整 JSON 備份<input type="file" id="backupFile" accept=".json,application/json"></label><button id="importBackupBtn" class="wide">還原 JSON 備份</button><div class="action-grid"><button id="exportBackupBtn">匯出完整備份</button><button id="exportCsvBtn">匯出全部日K CSV</button></div><div id="dataMsg" class="muted small"></div></div>
+ <div class="card"><h3>資料庫狀態</h3><div id="dbInfo" class="muted">讀取中…</div><button class="danger wide" id="clearDataBtn">清除本機全部資料</button></div>
+ <div class="card"><h3>重要限制</h3><ul class="muted"><li>資料僅存在目前手機與瀏覽器；請定期匯出備份。</li><li>瀏覽器可能因儲存空間壓力清理網站資料；重要資料需手動備份。</li><li>每日行情為日線資料，不是券商即時報價。</li><li>背景推播需要額外 Push Server；本版只提供 App 開啟時的重要訊號提醒。</li><li>FinMind 免費 API 有額度限制；首次全市場歷史建庫需要長時間分批執行。</li></ul></div>
+</section>
+</main>
+<footer>V1.6.5 Phone Only · Rule Engine · Local IndexedDB<br><span>僅供個人研究參考，不構成投資建議或自動下單指令。</span></footer>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body></html>
