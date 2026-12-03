@@ -56,3 +56,6 @@
 
 /* V1.8.2 resumable streamed history sync */
 .history-progress{height:10px;margin:12px 0 8px;background:#e4eaf1;border-radius:20px;overflow:hidden}.history-progress #historyProgressBar{height:100%;width:0;background:linear-gradient(90deg,#2369aa,#39a2a0);transition:width .25s ease}
+
+/* V1.8.3 technical indicator panels */
+.chart-panel-title{font-size:13px;margin:18px 0 4px;color:#344a64}.indicator-canvas{height:132px;margin-top:5px}
