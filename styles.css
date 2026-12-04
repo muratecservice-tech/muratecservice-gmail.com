@@ -87,3 +87,6 @@ canvas.indicator-canvas{display:block!important;width:100%!important;height:148p
 #view-watchlist .card{margin-bottom:14px}
 #view-watchlist input{width:100%}
 @media(max-width:520px){.watch-row{align-items:flex-start;flex-direction:column}.watch-actions{width:100%;justify-content:flex-start}.watch-actions button{flex:1}}
+
+/* V1.9.1 market data freshness panel */
+.market-status-card{border-left:4px solid var(--blue)}.market-status-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px}.market-status-head strong{font-size:15px}.market-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.market-status-grid>div{padding:10px;border-radius:9px;background:#f3f7fb}.market-status-grid small{display:block;color:var(--muted);font-size:11px}.market-status-grid b{display:block;margin-top:3px;font-size:13px;overflow-wrap:anywhere}.tag.green{background:#e0f3e9;color:#176b43}.tag.gold{background:#fff2d6;color:#875800}@media(min-width:700px){.market-status-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

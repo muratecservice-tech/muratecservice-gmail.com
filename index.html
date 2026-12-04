@@ -4,10 +4,10 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#14243a"><meta name="description" content="台股 AI 智慧投資儀表板 V1.8 手機與桌面雙介面｜GitHub 雲端更新、上市股票 TOP 10">
   <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
-  <title>台股 AI 智慧投資｜V1.9.0 雙模式架構</title>
+  <title>台股 AI 智慧投資｜V1.9.1 行情狀態</title>
 </head>
 <body>
-<header class="topbar"><div><div class="eyebrow">PERSONAL STOCK WORKSTATION</div><h1>台股 AI 智慧投資</h1><p id="subtitle">V1.9.0 雙模式架構｜TOP 10・自選評估・個人追蹤</p></div><button id="installBtn" class="ghost hidden">安裝</button></header>
+<header class="topbar"><div><div class="eyebrow">PERSONAL STOCK WORKSTATION</div><h1>台股 AI 智慧投資</h1><p id="subtitle">V1.9.1 行情狀態｜TOP 10・自選評估・個人追蹤</p></div><button id="installBtn" class="ghost hidden">安裝</button></header>
 <section class="status-strip"><span id="dataStatus">本機資料庫尚未建立</span><span id="todayLabel"></span></section>
 <nav class="tabs" id="tabs">
  <button class="tab active" data-view="home">總覽</button><button class="tab" data-view="market">全市場</button><button class="tab" data-view="entry">進場決策</button><button class="tab" data-view="chart">K線工作台</button><button class="tab" data-view="watchlist">我的追蹤</button><button class="tab" data-view="backtest">三年回測</button><button class="tab" data-view="more">其他分析</button><button class="tab" data-view="settings">設定</button>
@@ -15,6 +15,17 @@
 <main>
 <section class="view active" id="view-home">
  <div class="hero"><div><span class="pill">MOBILE + DESKTOP</span><h2>AI 起漲型 TOP 10</h2><p>只追蹤 TWSE 上市股票｜短線 5–20 個交易日｜手機與電腦共用同一套評分</p></div><div class="hero-icon">📈</div></div>
+ <div class="card market-status-card" id="marketStatusCard">
+  <div class="section-head"><h3>行情資料狀態</h3><button class="small-btn" id="marketStatusRefresh">檢查／同步更新</button></div>
+  <div class="market-status-head"><strong id="marketStatusHeadline">正在檢查最新行情…</strong><span class="tag blue" id="marketStatusBadge">檢查中</span></div>
+  <div class="market-status-grid">
+   <div><small>最新交易日</small><b id="marketStatusTradeDate">讀取中…</b></div>
+   <div><small>最後發布時間</small><b id="marketStatusUpdatedAt">讀取中…</b></div>
+   <div><small>上市股票筆數</small><b id="marketStatusCount">—</b></div>
+   <div><small>資料來源</small><b id="marketStatusSource">TWSE 官方</b></div>
+  </div>
+  <p class="muted small" id="marketStatusNote">此處顯示每日收盤行情，不是盤中即時報價。週末及休市日以最近一個交易日為準。</p>
+ </div>
  <div class="grid metrics"><article class="metric"><label>已保存股票</label><strong id="mStocks">0</strong></article><article class="metric"><label>已保存日K</label><strong id="mBars">0</strong></article><article class="metric"><label>短線候選</label><strong id="mShort">0</strong></article><article class="metric"><label>TOP 10 名額</label><strong id="mSwing">10</strong></article></div>
  <div class="card"><div class="section-head"><h3>選股操作</h3><span class="muted">僅上市股票</span></div><div class="action-grid"><button class="primary" data-goto="market">查看起漲型 TOP 10</button><button data-goto="settings">同步上市行情</button></div></div>
  <div class="card"><div class="section-head"><h3>評分最高的十檔上市股票</h3><span class="muted">依短線評分排序</span></div><div id="homeAlerts" class="empty">同步行情並具備至少65根日K後，這裡會顯示評分前十名。</div></div>
@@ -68,7 +79,7 @@
  <div class="card"><h3>重要限制</h3><ul class="muted"><li>資料僅存在目前手機與瀏覽器；請定期匯出備份。</li><li>瀏覽器可能因儲存空間壓力清理網站資料；重要資料需手動備份。</li><li>每日行情為日線資料，不是券商即時報價。</li><li>雲端排程會產生公開的 TWSE 日行情快照；FinMind Token 不會上傳 GitHub。</li><li>本版通知在手機開啟並同步時送出；App 完全關閉時的即時背景推播需額外 Web Push 服務。</li><li>FinMind 免費 API 有額度限制；首次全市場歷史建庫需要長時間分批執行。</li></ul></div>
 </section>
 </main>
-<footer>V1.8.4 Technical Indicators · TWSE Listed Only · AI 起漲型 TOP 10<br><span>僅供個人研究參考，不構成投資建議或自動下單指令。</span></footer>
+<footer>V1.9.1 Market Status · TWSE Listed Only · AI 起漲型 TOP 10<br><span>僅供個人研究參考，不構成投資建議或自動下單指令。</span></footer>
 <div id="toast" class="toast"></div>
-<script src="supabase-config.js"></script><script src="app.js?v=1903"></script>
+<script src="supabase-config.js"></script><script src="app.js?v=1910"></script>
 </body></html>
