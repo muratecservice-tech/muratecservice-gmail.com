@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a daily TWSE-only snapshot for the V1.6.6 PWA. No API token required."""
 import json, re, time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import URLError
@@ -44,7 +44,17 @@ if __name__ == "__main__":
     last=None
     for attempt in range(6):
         try:
-            data=fetch(); OUT.parent.mkdir(parents=True,exist_ok=True)
+            data=fetch()
+            # Never replace a newer published trading day with an older cached/API response.
+            if OUT.exists():
+                try:
+                    previous=json.loads(OUT.read_text(encoding="utf-8"))
+                    previous_day=str(previous.get("trade_date") or "")
+                    if previous_day and data["trade_date"] < previous_day:
+                        raise RuntimeError(f"TWSE returned older snapshot {data['trade_date']} than published {previous_day}; refusing downgrade")
+                except json.JSONDecodeError:
+                    print("::warning::Existing latest.json is unreadable; replacing it with validated TWSE data")
+            OUT.parent.mkdir(parents=True,exist_ok=True)
             OUT.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
             Path("data/status.json").write_text(json.dumps({k:data[k] for k in ("version","source","trade_date","updated_at","count")},ensure_ascii=False,indent=2),encoding="utf-8")
             print(f"Published {data['count']} TWSE stocks for {data['trade_date']}")
