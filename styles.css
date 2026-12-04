@@ -101,3 +101,6 @@ canvas.indicator-canvas{display:block!important;width:100%!important;height:148p
 /* V1.9.5: live quote is visually distinct from the official daily close. */
 .rank-live-price, [data-rank-live] { font-variant-numeric: tabular-nums; }
 [data-rank-live].live-quote { color: #0b6b43; font-weight: 700; }
+
+.row-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+[data-rank-live].live-quote{color:#087647;font-weight:700}
