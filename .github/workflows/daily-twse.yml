@@ -13,17 +13,17 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Fetch and dual-source validate official TWSE close snapshot
+      - name: Fetch and validate newest official TWSE close snapshot
         run: python cloud_update.py
       - name: Build canonical TOP 10 ranking (existing scoring rules)
         run: python build_ranking.py
-      - name: Publish verified snapshot and canonical ranking
+      - name: Publish latest official snapshot and canonical ranking
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
