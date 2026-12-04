@@ -37,6 +37,10 @@ def fetch():
         univ.append({"stock_id":sid,"stock_name":name,"market_type":"twse","updated_at":datetime.now(timezone.utc).isoformat()})
     if len(dates)!=1 or not rows: raise RuntimeError(f"Unexpected snapshot dates={dates}, rows={len(rows)}")
     trade_date=next(iter(dates))
+    # Validate the official date as a real calendar date before publishing.
+    date.fromisoformat(trade_date)
+    if trade_date > datetime.now().astimezone().date().isoformat():
+        raise RuntimeError(f"TWSE returned a future trading date: {trade_date}")
     rows.sort(key=lambda r:r["stock_id"]); univ.sort(key=lambda r:r["stock_id"])
     return {"version":"1.6.6","source":"TWSE OpenAPI STOCK_DAY_ALL","trade_date":trade_date,"updated_at":datetime.now(timezone.utc).isoformat(),"count":len(rows),"universe":univ,"rows":rows}
 

@@ -201,7 +201,44 @@ async function loadMarketStatus(syncError=''){
  try{const r=await fetch(MARKET_STATUS+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();renderMarketStatus(d,syncError);return d}
  catch(e){const localDate=await getOne('kv','cloud_trade_date'),localUpdated=await getOne('kv','cloud_updated_at');if(localDate?.value){renderMarketStatus({trade_date:localDate.value,updated_at:localUpdated?.value,source:'TWSE 官方行情'},syncError||e.message);return null}renderMarketStatus(null,syncError||e.message);return null}
 }
-async function syncCloudData({silent=false}={}){if(cloudSyncBusy)return;cloudSyncBusy=true;try{$('cloudMsg').textContent='正在檢查雲端每日行情…';const res=await fetch(CLOUD_DATA+'?v='+Date.now(),{cache:'no-store'});if(!res.ok)throw Error('雲端資料尚未發布（HTTP '+res.status+'）');const pack=await res.json();if(!pack.trade_date||!Array.isArray(pack.rows)||!pack.rows.length)throw Error('雲端行情檔格式不完整');const prev=await getOne('kv','cloud_trade_date');const isNew=prev?.value!==pack.trade_date;const rows=pack.rows.map(r=>normRow(r)).filter(r=>r.stock_id&&r.date&&[r.open,r.high,r.low,r.close].every(v=>Number.isFinite(v)&&v>0));const univ=pack.universe||[];if(univ.length){await delAll('universe');await bulkPut('universe',univ.filter(x=>x.market_type==='twse'))}await bulkPut('prices',rows);await setKV('cloud_trade_date',pack.trade_date);await setKV('cloud_updated_at',pack.updated_at||new Date().toISOString());await refreshUI();await syncCloudRanking({silent:true});renderMarketStatus(pack);const msg=`雲端行情同步完成：${pack.trade_date}，${rows.length} 筆日K，上市股票 ${univ.length} 檔。`;$('cloudMsg').textContent=msg;if(isNew){await notifyUpdateComplete('台股 AI 雲端行情更新完成',msg,'twstock-cloud-'+pack.trade_date)}else if(!silent){toast('雲端資料已是最新交易日')}return {updated:isNew,trade_date:pack.trade_date,count:rows.length}}catch(e){$('cloudMsg').textContent='雲端同步暫時無法完成：'+e.message+'。可稍後重試，原有本機資料保留。';await loadMarketStatus(e.message);if(!silent)toast('雲端同步失敗，保留本機資料');return {updated:false,error:e.message}}finally{cloudSyncBusy=false}}
+async function syncCloudData({silent=false}={}){
+ if(cloudSyncBusy)return {updated:false,error:'同步作業進行中'};
+ cloudSyncBusy=true;
+ try{
+  $('cloudMsg').textContent='正在檢查雲端每日行情…';
+  const res=await fetch(CLOUD_DATA+'?v='+Date.now(),{cache:'no-store'});
+  if(!res.ok)throw Error('雲端資料尚未發布（HTTP '+res.status+'）');
+  const pack=await res.json();
+  const tradeDate=String(pack.trade_date||'').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(tradeDate)||!Array.isArray(pack.rows)||!pack.rows.length)throw Error('雲端行情檔格式不完整或交易日期無效');
+  const rows=pack.rows.map(r=>normRow(r)).filter(r=>r.stock_id&&r.date&&[r.open,r.high,r.low,r.close].every(v=>Number.isFinite(v)&&v>0));
+  if(!rows.length)throw Error('雲端行情沒有可用的有效日K資料');
+  const rowDates=[...new Set(rows.map(r=>String(r.date).slice(0,10)))];
+  if(rowDates.length!==1||rowDates[0]!==tradeDate)throw Error(`行情日期不一致：檔案日期 ${tradeDate}；資料日期 ${rowDates.join('、')||'無有效日期'}。拒絕寫入`);
+  const prev=await getOne('kv','cloud_trade_date'),prevDate=String(prev?.value||'').slice(0,10);
+  if(prevDate&&tradeDate<prevDate)throw Error(`雲端資料日期 ${tradeDate} 早於本機已保存日期 ${prevDate}，拒絕舊資料覆蓋`);
+  const univ=Array.isArray(pack.universe)?pack.universe:[];
+  const twseUniv=univ.filter(x=>x&&x.market_type==='twse'&&/^\d{4,6}$/.test(String(x.stock_id||'')));
+  if(twseUniv.length){await delAll('universe');await bulkPut('universe',twseUniv)}
+  await bulkPut('prices',rows);
+  await setKV('cloud_trade_date',tradeDate);
+  await setKV('cloud_updated_at',pack.updated_at||new Date().toISOString());
+  await refreshUI();
+  await syncCloudRanking({silent:true});
+  renderMarketStatus({...pack,trade_date:tradeDate,count:rows.length});
+  const msg=`雲端行情同步完成：${tradeDate}，${rows.length} 筆日K，上市股票 ${twseUniv.length} 檔。`;
+  $('cloudMsg').textContent=msg;
+  const isNew=prevDate!==tradeDate;
+  if(isNew){await notifyUpdateComplete('台股 AI 雲端行情更新完成',msg,'twstock-cloud-'+tradeDate)}
+  else if(!silent){toast('雲端資料已是最新交易日')}
+  return {updated:isNew,trade_date:tradeDate,count:rows.length};
+ }catch(e){
+  $('cloudMsg').textContent='雲端同步暫時無法完成：'+e.message+'。可稍後重試，原有本機資料保留。';
+  await loadMarketStatus(e.message);
+  if(!silent)toast('雲端同步失敗，保留本機資料');
+  return {updated:false,error:e.message};
+ }finally{cloudSyncBusy=false}
+}
 async function syncCloudHistory(){
  if(historySyncBusy)return;historySyncBusy=true;
  const msgEl=$('historyMsg'),bar=$('historyProgressBar'),detail=$('historyProgressDetail');

@@ -107,9 +107,12 @@ def main():
     # Ranking and every category are generated from this one validated latest snapshot.
     latest=json.loads(LATEST.read_text(encoding='utf-8'))
     latest_date=str(latest.get('trade_date') or '')[:10]
-    snapshot_dates={str(r.get('date') or '')[:10] for r in latest.get('rows',[]) if r.get('date')}
-    if not latest_date or snapshot_dates != {latest_date}:
+    latest_rows=latest.get('rows',[])
+    snapshot_dates={str(r.get('date') or '')[:10] for r in latest_rows if r.get('date')}
+    if not latest_date or not latest_rows or snapshot_dates != {latest_date}:
         raise SystemExit(f'Invalid latest snapshot date: trade_date={latest_date}, row_dates={sorted(snapshot_dates)}')
+    if int(latest.get('count') or 0) not in (0,len(latest_rows)):
+        raise SystemExit(f"Latest snapshot count mismatch: declared={latest.get('count')}, rows={len(latest_rows)}")
     manifest_path=HISTORY/'manifest.json'
     if not manifest_path.exists():
         manifest={'total_stocks':0,'parts':[]}
@@ -128,7 +131,7 @@ def main():
                 try:
                     r=json.loads(line); sid=str(r.get('stock_id','')); date=str(r.get('date',''))[:10]
                     vals=[float(r.get(k) or 0) for k in ('open','max','min','close')]
-                    if not sid or not date or min(vals)<=0: continue
+                    if not sid or not date or date>latest_date or min(vals)<=0: continue
                     by[sid][date]={'stock_id':sid,'stock_name':r.get('stock_name') or sid,'date':date,'open':vals[0],'high':vals[1],'low':vals[2],'close':vals[3],'volume':float(r.get('Trading_Volume') or 0),'money':float(r.get('Trading_money') or 0)}
                 except (ValueError,TypeError,KeyError): continue
     for r in latest.get('rows',[]):
@@ -138,7 +141,7 @@ def main():
     scores=[]
     for sid,vals in by.items():
         m=analyze(list(vals.values()))
-        if m and not m['low_liquidity']: scores.append(m)
+        if m and m['date']==latest_date and not m['low_liquidity']: scores.append(m)
     scores.sort(key=lambda x:(-x['short_score'],-x['money20'],x['stock_id']))
     breakout_candidates=[x for x in scores if x['close']>x['prior20_high'] and x['volume_ratio']>=1.2]
     breakout_candidates.sort(key=lambda x:(-x['breakout_score'],-x['volume_ratio'],-x['money20'],x['stock_id']))
