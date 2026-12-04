@@ -96,3 +96,8 @@ canvas.indicator-canvas{display:block!important;width:100%!important;height:148p
 .rank-mode{border:1px solid var(--line,#cbd5e1);background:#f8fafc;color:var(--text,#334155);border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
 .rank-mode.active{background:#e8f1fb;border-color:#2563a6;color:#174f83;box-shadow:inset 0 0 0 1px #2563a6}
 @media(max-width:600px){.rank-mode-tabs{display:grid;grid-template-columns:1fr;gap:7px}.rank-mode{width:100%;text-align:center}}
+
+
+/* V1.9.5: live quote is visually distinct from the official daily close. */
+.rank-live-price, [data-rank-live] { font-variant-numeric: tabular-nums; }
+[data-rank-live].live-quote { color: #0b6b43; font-weight: 700; }
