@@ -29,21 +29,42 @@ function fmt(n,d=2){return Number.isFinite(Number(n))?Number(n).toLocaleString('
 function tag(t){const c=t==='高'||t.includes('追高')?'red':t==='注意'||t.includes('突破觀察')?'gold':t.includes('突破')?'green':'blue';return `<span class="tag ${c}">${t}</span>`}
 function currentTopRows(){if(cloudRank?.status==='ready'&&Array.isArray(cloudRank.top10)&&cloudRank.top10.length)return cloudRank.top10;return scanRows.filter(x=>!x.low_liquidity).sort((a,b)=>b.short_score-a.short_score).slice(0,10)}
 async function syncCloudRanking({silent=true}={}){try{const r=await fetch('./data/ranking.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('canonical ranking unavailable');const x=await r.json();if(x.status==='ready'&&Array.isArray(x.top10)&&x.top10.length){cloudRank=x;refreshChartOptions();renderHomeAlerts();if($('rankTable'))renderRank();$('scanMsg').textContent=`GitHub 共用排名：${x.trade_date||'最新交易日'}｜分析 ${Number(x.analyzed_count||0).toLocaleString()} 檔｜雲端評比已就緒；手機與電腦使用同一份 TOP 10。`;return x}cloudRank=null;if(!silent)$('scanMsg').textContent='GitHub 共用排名尚在建置中，暫時使用本機資料。';return null}catch(e){cloudRank=null;if(!silent)$('scanMsg').textContent='目前無法取得 GitHub 共用排名，暫時使用本機資料。';return null}}
-function refreshChartOptions(){
+function refreshChartOptions(preferredId=''){
  const sel=$('chartStockSelect');if(!sel)return;
- const rows=currentTopRows(),previous=String(sel.value||''),watch=Array.isArray(watchRowsCache)?watchRowsCache:[];
- const options=rows.map((x,i)=>`<option value="${escapeHtml(x.stock_id)}">TOP ${i+1}｜${escapeHtml(x.stock_name)}（${escapeHtml(x.stock_id)}）｜${x.short_score}分</option>`);
- const topIds=new Set(rows.map(x=>String(x.stock_id)));
- watch.forEach(x=>{const id=String(x.stock_id||'');if(!id||topIds.has(id))return;options.push(`<option value="${escapeHtml(id)}">個人追蹤｜${escapeHtml(x.stock_name||id)}（${escapeHtml(id)}）</option>`)});
- sel.innerHTML=options.length?options.join(''):'<option value="">尚無可用股票，請先同步日K</option>';
- if(previous&&[...sel.options].some(x=>x.value===previous))sel.value=previous;else if(rows.length)sel.value=String(rows[0].stock_id);else if(watch.length)sel.value=String(watch[0].stock_id);
+ const rows=currentTopRows(),previous=String(preferredId||sel.value||''),watch=Array.isArray(watchRowsCache)?watchRowsCache:[];
+ const byId=new Map();
+ rows.forEach((x,i)=>byId.set(String(x.stock_id),{id:String(x.stock_id),label:`TOP ${i+1}｜${x.stock_name}（${x.stock_id}）｜${x.short_score}分`}));
+ watch.forEach(x=>{const id=String(x.stock_id||'').trim();if(!id)return;const old=byId.get(id);const name=x.stock_name||id;byId.set(id,{id,label:old?`${old.label}｜我的追蹤`:`個人追蹤｜${name}（${id}）`})});
+ const options=[...byId.values()];
+ sel.innerHTML=options.length?options.map(x=>`<option value="${escapeHtml(x.id)}">${escapeHtml(x.label)}</option>`).join(''):'<option value="">尚無可用股票，請先同步日K</option>';
+ if(previous&&byId.has(previous))sel.value=previous;
+ else if(rows.length)sel.value=String(rows[0].stock_id);
+ else if(watch.length)sel.value=String(watch[0].stock_id);
 }
-function openWatchChart(sid){
- const sel=$('chartStockSelect');if(!sel)return;const id=String(sid);
- let opt=[...sel.options].find(x=>x.value===id);
- if(!opt){opt=document.createElement('option');opt.value=id;const w=watchRowsCache.find(x=>String(x.stock_id)===id);opt.textContent=`個人追蹤｜${w?.stock_name||id}（${id}）`;sel.appendChild(opt)}
- // Set the exact stock before navigation; never fall back to the currently selected TOP 10 item.
- sel.value=id;nav('chart');requestAnimationFrame(()=>drawChart(id));
+async function openWatchChart(sid){
+ const id=String(sid||'').trim();if(!id)return;
+ // Reload the list at click time so the chart does not depend on a stale in-memory cache.
+ const latest=await readWatchLocal();watchRowsCache=Array.isArray(latest)?latest:watchRowsCache;
+ refreshChartOptions(id);
+ const sel=$('chartStockSelect');if(!sel)return;
+ if(![...sel.options].some(o=>o.value===id)){
+  const w=watchRowsCache.find(x=>String(x.stock_id)===id);
+  const opt=document.createElement('option');opt.value=id;opt.textContent=`個人追蹤｜${w?.stock_name||id}（${id}）`;sel.appendChild(opt);
+ }
+ sel.value=id;window.__chartRequestedStockId=id;
+ nav('chart');
+ // Apply the exact id after navigation and after any pending TOP10 refresh.
+ requestAnimationFrame(()=>{sel.value=id;drawChart(id);requestAnimationFrame(()=>{sel.value=id;drawChart(id)})});
+}
+// Capture-phase delegation survives watchlist re-rendering and prevents another handler
+// from leaving the chart on the previously selected TOP10 item.
+if(!window.__watchChartDelegationBound){
+ window.__watchChartDelegationBound=true;
+ document.addEventListener('click',ev=>{
+  const button=ev.target?.closest?.('[data-watch-chart]');if(!button)return;
+  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation?.();
+  const id=button.getAttribute('data-watch-chart');openWatchChart(id).catch(err=>{console.error(err);toast('無法開啟指定股票 K 線：'+(err?.message||err))});
+ },true);
 }
 function openWatchEvaluation(sid){const id=String(sid);const rows=groupStocks().get(id)||[];let m=scanRows.find(x=>String(x.stock_id)===id);if(!m&&rows.length>=65){try{m=scoreStock(rows);m.stock_name=rows.at(-1).stock_name||id;scanRows.push(m)}catch(e){}}$('entrySearch').value=id;nav('entry');showEntry(id);requestAnimationFrame(()=>$('entryResult')?.scrollIntoView({behavior:'smooth',block:'start'}));}
 
@@ -167,7 +188,7 @@ async function writeWatchLocal(rows){await setKV('personal_watchlist',rows);rend
 function supaCfg(){const saved=window.__SUPABASE_CONFIG__||{};let local={};try{local=JSON.parse(localStorage.getItem('twstock_supa_config')||'{}')}catch{};return {url:(saved.url||local.url||$('supabaseUrlInput')?.value||'').trim().replace(/\/$/,''),key:(saved.anonKey||local.anonKey||$('supabaseAnonInput')?.value||'').trim()}}
 async function supaToken(){const x=await getOne('kv','supabase_session');return x?.value?.access_token||''}
 async function supaRequest(path,opts={}){const c=supaCfg();if(!c.url||!c.key)throw Error('尚未設定 Supabase URL／anon key');const token=await supaToken();const headers={apikey:c.key,'Content-Type':'application/json',...(opts.headers||{})};if(token)headers.Authorization='Bearer '+token;const r=await fetch(c.url+path,{...opts,headers});const t=await r.text();let j;try{j=t?JSON.parse(t):null}catch{j=t}if(!r.ok)throw Error(j?.message||j?.msg||j?.error_description||`Supabase HTTP ${r.status}`);return j}
-async function renderWatchlist(){const rows=await readWatchLocal();watchRowsCache=Array.isArray(rows)?rows:[];refreshChartOptions();const el=$('watchListRows');if(!el)return;if(!rows.length){el.innerHTML='<div class="empty">尚未加入追蹤股票。可輸入上市股票代號新增。</div>';return}el.innerHTML=rows.map(x=>`<div class="watch-row"><div><strong>${escapeHtml(x.stock_name||x.stock_id)}（${escapeHtml(x.stock_id)}）</strong><small>${escapeHtml(x.category||'觀察')}｜${escapeHtml(x.note||'')}</small></div><div class="watch-actions"><button data-watch-eval="${escapeHtml(x.stock_id)}">評估</button><button data-watch-chart="${escapeHtml(x.stock_id)}">K線</button><button data-watch-del="${escapeHtml(x.stock_id)}" class="danger">移除</button></div></div>`).join('');el.querySelectorAll('[data-watch-del]').forEach(b=>b.onclick=async()=>{const sid=b.dataset.watchDel;await writeWatchLocal((await readWatchLocal()).filter(x=>x.stock_id!==sid));try{if(await supaToken())await supaRequest('/rest/v1/personal_watchlist?stock_id=eq.'+encodeURIComponent(sid),{method:'DELETE',headers:{Prefer:'return=minimal'}})}catch(e){$('watchSyncStatus').textContent='雲端刪除尚未同步：'+e.message} });el.querySelectorAll('[data-watch-eval]').forEach(b=>b.onclick=()=>openWatchEvaluation(b.dataset.watchEval));el.querySelectorAll('[data-watch-chart]').forEach(b=>b.onclick=()=>openWatchChart(b.dataset.watchChart))}
+async function renderWatchlist(){const rows=await readWatchLocal();watchRowsCache=Array.isArray(rows)?rows:[];refreshChartOptions();const el=$('watchListRows');if(!el)return;if(!rows.length){el.innerHTML='<div class="empty">尚未加入追蹤股票。可輸入上市股票代號新增。</div>';return}el.innerHTML=rows.map(x=>`<div class="watch-row"><div><strong>${escapeHtml(x.stock_name||x.stock_id)}（${escapeHtml(x.stock_id)}）</strong><small>${escapeHtml(x.category||'觀察')}｜${escapeHtml(x.note||'')}</small></div><div class="watch-actions"><button data-watch-eval="${escapeHtml(x.stock_id)}">評估</button><button data-watch-chart="${escapeHtml(x.stock_id)}">K線</button><button data-watch-del="${escapeHtml(x.stock_id)}" class="danger">移除</button></div></div>`).join('');el.querySelectorAll('[data-watch-del]').forEach(b=>b.onclick=async()=>{const sid=b.dataset.watchDel;await writeWatchLocal((await readWatchLocal()).filter(x=>x.stock_id!==sid));try{if(await supaToken())await supaRequest('/rest/v1/personal_watchlist?stock_id=eq.'+encodeURIComponent(sid),{method:'DELETE',headers:{Prefer:'return=minimal'}})}catch(e){$('watchSyncStatus').textContent='雲端刪除尚未同步：'+e.message} });el.querySelectorAll('[data-watch-eval]').forEach(b=>b.onclick=()=>openWatchEvaluation(b.dataset.watchEval));/* K-line buttons are handled by capture-phase delegation above. */}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function addWatchStock(){const raw=$('watchStockInput').value.trim(),sid=stockId(raw),u=(await getAll('universe')).find(x=>String(x.stock_id)===sid);if(!/^\d{4,6}$/.test(sid)||!u||u.market_type!=='twse'){toast('請輸入目前上市股票清單中的有效代號');return}const rows=await readWatchLocal();if(rows.some(x=>x.stock_id===sid)){toast('這檔股票已在追蹤清單');return}rows.push({stock_id:sid,stock_name:u.stock_name,category:$('watchCategory').value,note:$('watchNoteInput').value.trim(),created_at:new Date().toISOString(),updated_at:new Date().toISOString()});await writeWatchLocal(rows);$('watchStockInput').value='';$('watchNoteInput').value='';await syncWatchToCloudIfReady();toast('已加入個人追蹤清單')}
 async function evaluateCustomStock(raw){const sid=stockId(raw);const rows=await getPrices(sid);if(!rows||rows.length<65){$('customEvalResult').textContent='本機至少需要 65 根日 K。請先完成雲端歷史日 K 同步；目前不會呼叫即時報價 API。';return}const all=analyzeAll(),m=all.find(x=>x.stock_id===sid);if(!m){$('customEvalResult').textContent='目前資料不足或此股票不在 TWSE 上市股票範圍。';return}const horizon=$('customHorizon').value,plan=entryPlan(m,horizon);$('customEvalResult').innerHTML=`<div class="result-block"><h4>${escapeHtml(m.stock_name)}（${sid}）｜${horizon}</h4><p>資料日期：${escapeHtml(m.date||rows.at(-1)?.date||'未提供')}｜收盤：${fmt(m.close)}｜短線評分：${m.short_score}｜波段評分：${m.swing_score}</p><p>MA5 ${fmt(m.MA5)}／MA20 ${fmt(m.MA20)}／MA60 ${fmt(m.MA60)}</p><p>KD ${fmt(m.K)}／${fmt(m.D)}｜MACD ${fmt(m.MACD)}｜成交量比 ${fmt(m.volume_ratio)}</p><p>突破：${escapeHtml(m.breakout||'無')}｜追高風險：${escapeHtml(m.hot||'未知')}</p><p>觀察區：${fmt(plan.lo)}～${fmt(plan.hi)}｜停損參考：${fmt(plan.stop)}｜第一目標：${fmt(plan.t1)}</p><p class="muted">使用本機保存的歷史日 K 評估，非盤中即時報價；評分不是上漲機率。</p></div>`}
@@ -175,7 +196,7 @@ async function syncWatchToCloudIfReady(){try{const c=supaCfg(),token=await supaT
 async function pullWatchFromCloud(){const q=await supaRequest('/rest/v1/personal_watchlist?select=stock_id,stock_name,category,note,updated_at&order=updated_at.desc');const remote=Array.isArray(q)?q:[];const local=await readWatchLocal(),map=new Map(local.map(x=>[x.stock_id,x]));remote.forEach(x=>{const old=map.get(x.stock_id);if(!old||String(x.updated_at||'')>=String(old.updated_at||''))map.set(x.stock_id,x)});await writeWatchLocal([...map.values()]);$('watchSyncStatus').textContent=`雲端同步完成：${remote.length} 檔雲端追蹤股票。`}
 async function setupSupaUi(){const c=supaCfg();if($('supabaseUrlInput'))$('supabaseUrlInput').value=c.url;if($('supabaseAnonInput'))$('supabaseAnonInput').value=c.key;await renderWatchlist();const t=await supaToken();if($('supabaseMsg'))$('supabaseMsg').textContent=t?'已有雲端登入憑證；可執行同步。':'尚未登入雲端帳號。'}
 
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'});if(view==='chart'){requestAnimationFrame(()=>{const sid=$('chartStockSelect')?.value;if(sid)drawChart(sid)})}}
+function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'});if(view==='chart'){requestAnimationFrame(()=>{const requested=String(window.__chartRequestedStockId||'');const sel=$('chartStockSelect');if(requested&&sel&&[...sel.options].some(o=>o.value===requested))sel.value=requested;const sid=requested||(sel?.value||'');if(sid)drawChart(sid)})}}
 
 if($('addWatchBtn'))$('addWatchBtn').onclick=addWatchStock;
 if($('customEvaluateBtn'))$('customEvaluateBtn').onclick=()=>evaluateCustomStock($('customStockInput').value);
