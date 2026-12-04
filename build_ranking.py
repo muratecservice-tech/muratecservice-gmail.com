@@ -119,7 +119,7 @@ def main():
     else: manifest=json.loads(manifest_path.read_text(encoding='utf-8'))
     parts=sorted(manifest.get('parts',[]),key=lambda x:int(x['batch']))
     if not parts or [int(p['batch']) for p in parts] != list(range(len(parts))):
-        payload={'version':'1.9.4','status':'building','source':'GitHub Actions: TWSE latest snapshot + completed history shards','trade_date':latest.get('trade_date'),'updated_at':datetime.now(timezone.utc).isoformat(),'analyzed_count':0,'eligible_count':0,'history_stocks':0,'history_rows':0,'history_batches':len(parts),'history_coverage':0,'top10':[]}
+        payload={'version':'1.9.10','status':'building','source':'GitHub Actions: TWSE latest snapshot + completed history shards','trade_date':latest.get('trade_date'),'updated_at':datetime.now(timezone.utc).isoformat(),'analyzed_count':0,'eligible_count':0,'history_stocks':0,'history_rows':0,'history_batches':len(parts),'history_coverage':0,'top10':[]}
         OUT.parent.mkdir(parents=True,exist_ok=True); OUT.write_text(json.dumps(payload,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
         print('Canonical ranking waiting for contiguous historical batches'); return
     by=defaultdict(dict)
@@ -149,7 +149,7 @@ def main():
     strong_candidates.sort(key=lambda x:(-x['strength_score'],-x['ret20'],-x['money20'],x['stock_id']))
     coverage=(sum(int(p.get('stocks',0)) for p in parts)/max(1,int(manifest.get('total_stocks') or 0))) if manifest.get('total_stocks') else 1.0
     rank_status='ready' if coverage>=0.95 else 'building'
-    payload={'version':'1.9.4','status':rank_status,'source':'GitHub Actions: TWSE latest snapshot + completed history shards','trade_date':latest.get('trade_date'),'updated_at':datetime.now(timezone.utc).isoformat(),'analyzed_count':len(by),'eligible_count':len(scores),'history_stocks':len(by),'history_rows':sum(len(v) for v in by.values()),'history_batches':len(parts),'history_coverage':round(coverage,4),'top10':scores[:10] if rank_status=='ready' else [],'breakout_top10':breakout_candidates[:10] if rank_status=='ready' else [],'strong_top10':strong_candidates[:10] if rank_status=='ready' else [],'ranking_modes':{'short':'原有短線評分排序（公式不變）','breakout':'突破20日高點且成交量比至少1.2倍，依突破分數排序','strong':'收盤高於MA20且MA20高於MA60，20日及60日報酬為正，依強勢分數排序'}}
+    payload={'version':'1.9.10','status':rank_status,'source':'GitHub Actions: TWSE latest snapshot + completed history shards','trade_date':latest.get('trade_date'),'updated_at':datetime.now(timezone.utc).isoformat(),'analyzed_count':len(by),'eligible_count':len(scores),'history_stocks':len(by),'history_rows':sum(len(v) for v in by.values()),'history_batches':len(parts),'history_coverage':round(coverage,4),'top10':scores[:10] if rank_status=='ready' else [],'breakout_top10':breakout_candidates[:10] if rank_status=='ready' else [],'strong_top10':strong_candidates[:10] if rank_status=='ready' else [],'ranking_modes':{'short':'原有短線評分排序（公式不變）','breakout':'突破20日高點且成交量比至少1.2倍，依突破分數排序','strong':'收盤高於MA20且MA20高於MA60，20日及60日報酬為正，依強勢分數排序'}}
     OUT.parent.mkdir(parents=True,exist_ok=True); OUT.write_text(json.dumps(payload,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     print(f"Canonical ranking status={rank_status}, coverage={coverage:.1%}, eligible={len(scores)} from {len(by)} stocks")
 if __name__=='__main__': main()
