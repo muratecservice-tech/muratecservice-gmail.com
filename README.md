@@ -55,3 +55,7 @@
 
 ## V1.8.3
 請參閱 `README_V183_CANONICAL_TOP10.md`：共用雲端 TOP 10、K 線自動重繪及成交量／MACD／KD 指標面板。
+
+
+## V1.9.2
+雙模式行情：盤中嘗試 TWSE MIS 最新成交價，失敗時明確回退最新官方收盤價；技術指標、評分公式及日 K 歷史資料維持不變。詳見 `README_V192_DUAL_PRICE_MODE.md`。
