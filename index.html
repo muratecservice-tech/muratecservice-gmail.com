@@ -35,7 +35,7 @@
  <div class="page-title"><span class="pill">SCREENER</span><h2>起漲型短線 TOP 10</h2><p>只分析 TWSE 上市股票；依短線綜合評分顯示前十名。</p></div>
  <div class="grid metrics"><article class="metric"><label>有效分析</label><strong id="sAnalyzed">0</strong></article><article class="metric"><label>低流動性</label><strong id="sLow">0</strong></article><article class="metric"><label>突破觀察</label><strong id="sBreak">0</strong></article><article class="metric"><label>追高警示</label><strong id="sHot">0</strong></article></div>
  <div class="card"><div class="form-grid"><label>選股模式<input value="起漲型短線 TOP 10" disabled></label><label>流動性門檻<input value="20日均成交金額至少 3,000 萬元" disabled></label></div><button class="primary wide" id="scanBtn">使用本機已同步資料重新掃描</button><div id="scanMsg" class="muted small">掃描不會呼叫 API，只分析目前裝置已同步的上市行情與日 K；不同裝置資料覆蓋不同時，分析數與排名可能不同。</div></div>
- <div class="card"><div class="section-head"><h3 id="rankHeading">短線優先觀察 TOP 20</h3><button class="small-btn" id="exportRank">匯出 CSV</button></div><div id="rankTable" class="table-wrap"><div class="empty">目前沒有可分析的日K。請先匯入 CSV 或更新行情。</div></div></div>
+ <div class="card"><div class="section-head"><h3 id="rankHeading">短線優先觀察 TOP 10</h3><button class="small-btn" id="exportRank">匯出 CSV</button></div><div class="rank-mode-tabs" role="group" aria-label="排名模式"><button type="button" class="rank-mode active" data-rank-mode="short">短線型 TOP 10</button><button type="button" class="rank-mode" data-rank-mode="breakout">突破型 TOP 10</button><button type="button" class="rank-mode" data-rank-mode="strong">強勢型 TOP 10</button></div><div id="rankTable" class="table-wrap"><div class="empty">目前沒有可分析的日K。請先匯入 CSV 或更新行情。</div></div></div>
  <div class="card"><h3>TOP 10 風險提醒</h3><div id="riskTable" class="table-wrap"><div class="empty">掃描後顯示風險明細。</div></div></div>
 </section>
 <section class="view" id="view-entry">
@@ -81,5 +81,5 @@
 </main>
 <footer>V1.9.1 Market Status · TWSE Listed Only · AI 起漲型 TOP 10<br><span>僅供個人研究參考，不構成投資建議或自動下單指令。</span></footer>
 <div id="toast" class="toast"></div>
-<script src="supabase-config.js"></script><script src="app.js?v=1910"></script>
+<script src="supabase-config.js"></script><script src="app.js?v=1940"></script>
 </body></html>

@@ -78,20 +78,45 @@ def analyze(rows):
     timing=max(0,min(100,timing-(30 if hot=='高' else 15 if hot=='注意' else 0)))
     support=min(x['low'] for x in rows[max(0,i-19):i+1]); resistance=prior_high
     entry='追高風險' if hot=='高' else '突破確認' if breakout else '適合觀察' if timing>=65 else '等待回檔' if close>ma20[i] and timing>=45 else '趨勢待確認'
+    # Independent category scores; existing short_score/swing_score formulas remain untouched.
+    breakout_score = 0
+    breakout_score += 30 if close > prior_high else 0
+    breakout_score += 20 if vr >= 1.5 else 12 if vr >= 1.2 else 0
+    breakout_score += 15 if close > ma20[i] and ma20[i] > ma60[i] else 8 if close > ma20[i] else 0
+    breakout_score += 10 if mac[i] is not None and sig[i] is not None and mac[i] > sig[i] else 0
+    breakout_score += 10 if 50 <= rsi[i] <= 75 else 5 if 45 <= rsi[i] < 50 else 0
+    breakout_score += 10 if money20 >= 50_000_000 else 7 if money20 >= 30_000_000 else 0
+    breakout_score = min(100, breakout_score)
+    strength_score = 0
+    strength_score += 20 if close > ma5[i] > ma20[i] > ma60[i] else 14 if close > ma20[i] > ma60[i] else 0
+    strength_score += 15 if ret20 > 0 else 0
+    strength_score += 15 if ret60 > 0 else 0
+    strength_score += 15 if ret20 >= 8 else 8 if ret20 >= 3 else 0
+    strength_score += 10 if rsi[i] >= 55 and rsi[i] <= 75 else 5 if rsi[i] >= 50 else 0
+    strength_score += 10 if mac[i] is not None and sig[i] is not None and mac[i] > sig[i] else 0
+    strength_score += 5 if vr >= 1 else 0
+    strength_score += 10 if money20 >= 50_000_000 else 7 if money20 >= 30_000_000 else 0
+    strength_score = min(100, strength_score)
     return {'stock_id':rows[-1]['stock_id'],'stock_name':rows[-1].get('stock_name') or rows[-1]['stock_id'],'date':rows[-1]['date'],'close':close,'change_pct':(close/c[p]-1)*100 if c[p] else 0,
       'short_score':score,'swing_score':swing,'RSI':rsi[i],'K':K[i],'D':D[i],'MACD':mac[i] or 0,'ATR14':atr[i],'ATR_pct':atr_pct,'volume_ratio':vr,'money20':money20,'ret5':ret5,'ret20':ret20,'ret60':ret60,
       'low_liquidity':money20<LIQ,'hot':hot,'hot_flags':flags,'breakout':'放量突破20日高點' if breakout else '突破觀察（量能不足）' if break_watch else '尚未突破20日高點','support20':support,'resistance20':resistance,'prior20_high':prior_high,
-      'entry_timing_score':timing,'entry_timing_status':entry,'MA5':ma5[i],'MA20':ma20[i],'MA60':ma60[i],'history_bars':len(rows)}
+      'entry_timing_score':timing,'entry_timing_status':entry,'breakout_score':breakout_score,'strength_score':strength_score,'MA5':ma5[i],'MA20':ma20[i],'MA60':ma60[i],'history_bars':len(rows)}
 
 def main():
     if not LATEST.exists(): raise SystemExit('data/latest.json missing')
-    latest=json.loads(LATEST.read_text(encoding='utf-8')); manifest_path=HISTORY/'manifest.json'
+    # Ranking and every category are generated from this one validated latest snapshot.
+    latest=json.loads(LATEST.read_text(encoding='utf-8'))
+    latest_date=str(latest.get('trade_date') or '')[:10]
+    snapshot_dates={str(r.get('date') or '')[:10] for r in latest.get('rows',[]) if r.get('date')}
+    if not latest_date or snapshot_dates != {latest_date}:
+        raise SystemExit(f'Invalid latest snapshot date: trade_date={latest_date}, row_dates={sorted(snapshot_dates)}')
+    manifest_path=HISTORY/'manifest.json'
     if not manifest_path.exists():
         manifest={'total_stocks':0,'parts':[]}
     else: manifest=json.loads(manifest_path.read_text(encoding='utf-8'))
     parts=sorted(manifest.get('parts',[]),key=lambda x:int(x['batch']))
     if not parts or [int(p['batch']) for p in parts] != list(range(len(parts))):
-        payload={'version':'1.8.3','status':'building','source':'GitHub Actions: TWSE latest snapshot + completed history shards','trade_date':latest.get('trade_date'),'updated_at':datetime.now(timezone.utc).isoformat(),'analyzed_count':0,'eligible_count':0,'history_stocks':0,'history_rows':0,'history_batches':len(parts),'history_coverage':0,'top10':[]}
+        payload={'version':'1.9.4','status':'building','source':'GitHub Actions: TWSE latest snapshot + completed history shards','trade_date':latest.get('trade_date'),'updated_at':datetime.now(timezone.utc).isoformat(),'analyzed_count':0,'eligible_count':0,'history_stocks':0,'history_rows':0,'history_batches':len(parts),'history_coverage':0,'top10':[]}
         OUT.parent.mkdir(parents=True,exist_ok=True); OUT.write_text(json.dumps(payload,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
         print('Canonical ranking waiting for contiguous historical batches'); return
     by=defaultdict(dict)
@@ -115,9 +140,13 @@ def main():
         m=analyze(list(vals.values()))
         if m and not m['low_liquidity']: scores.append(m)
     scores.sort(key=lambda x:(-x['short_score'],-x['money20'],x['stock_id']))
+    breakout_candidates=[x for x in scores if x['close']>x['prior20_high'] and x['volume_ratio']>=1.2]
+    breakout_candidates.sort(key=lambda x:(-x['breakout_score'],-x['volume_ratio'],-x['money20'],x['stock_id']))
+    strong_candidates=[x for x in scores if x['close']>x['MA20']>x['MA60'] and x['ret20']>0 and x['ret60']>0]
+    strong_candidates.sort(key=lambda x:(-x['strength_score'],-x['ret20'],-x['money20'],x['stock_id']))
     coverage=(sum(int(p.get('stocks',0)) for p in parts)/max(1,int(manifest.get('total_stocks') or 0))) if manifest.get('total_stocks') else 1.0
     rank_status='ready' if coverage>=0.95 else 'building'
-    payload={'version':'1.8.3','status':rank_status,'source':'GitHub Actions: TWSE latest snapshot + completed history shards','trade_date':latest.get('trade_date'),'updated_at':datetime.now(timezone.utc).isoformat(),'analyzed_count':len(by),'eligible_count':len(scores),'history_stocks':len(by),'history_rows':sum(len(v) for v in by.values()),'history_batches':len(parts),'history_coverage':round(coverage,4),'top10':scores[:10] if rank_status=='ready' else []}
+    payload={'version':'1.9.4','status':rank_status,'source':'GitHub Actions: TWSE latest snapshot + completed history shards','trade_date':latest.get('trade_date'),'updated_at':datetime.now(timezone.utc).isoformat(),'analyzed_count':len(by),'eligible_count':len(scores),'history_stocks':len(by),'history_rows':sum(len(v) for v in by.values()),'history_batches':len(parts),'history_coverage':round(coverage,4),'top10':scores[:10] if rank_status=='ready' else [],'breakout_top10':breakout_candidates[:10] if rank_status=='ready' else [],'strong_top10':strong_candidates[:10] if rank_status=='ready' else [],'ranking_modes':{'short':'原有短線評分排序（公式不變）','breakout':'突破20日高點且成交量比至少1.2倍，依突破分數排序','strong':'收盤高於MA20且MA20高於MA60，20日及60日報酬為正，依強勢分數排序'}}
     OUT.parent.mkdir(parents=True,exist_ok=True); OUT.write_text(json.dumps(payload,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     print(f"Canonical ranking status={rank_status}, coverage={coverage:.1%}, eligible={len(scores)} from {len(by)} stocks")
 if __name__=='__main__': main()

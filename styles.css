@@ -90,3 +90,9 @@ canvas.indicator-canvas{display:block!important;width:100%!important;height:148p
 
 /* V1.9.1 market data freshness panel */
 .market-status-card{border-left:4px solid var(--blue)}.market-status-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px}.market-status-head strong{font-size:15px}.market-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.market-status-grid>div{padding:10px;border-radius:9px;background:#f3f7fb}.market-status-grid small{display:block;color:var(--muted);font-size:11px}.market-status-grid b{display:block;margin-top:3px;font-size:13px;overflow-wrap:anywhere}.tag.green{background:#e0f3e9;color:#176b43}.tag.gold{background:#fff2d6;color:#875800}@media(min-width:700px){.market-status-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* V1.9.4 ranking mode selector */
+.rank-mode-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:4px 0}
+.rank-mode{border:1px solid var(--line,#cbd5e1);background:#f8fafc;color:var(--text,#334155);border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.rank-mode.active{background:#e8f1fb;border-color:#2563a6;color:#174f83;box-shadow:inset 0 0 0 1px #2563a6}
+@media(max-width:600px){.rank-mode-tabs{display:grid;grid-template-columns:1fr;gap:7px}.rank-mode{width:100%;text-align:center}}
