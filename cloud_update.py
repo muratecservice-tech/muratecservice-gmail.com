@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Publish a validated TWSE listed-stock close snapshot using two official TWSE interfaces."""
+"""Publish the newest complete official TWSE close snapshot.
+
+STOCK_DAY_ALL can lag the TWSE RWD MI_INDEX endpoint after the close.
+When both endpoints report the same date, cross-check OHLC prices.
+When dates differ, select the newer complete official endpoint instead of
+rejecting the newer trading day solely because the other endpoint is stale.
+"""
 import json, re, time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -10,7 +16,12 @@ PRIMARY_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
 SECONDARY_URL = "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX"
 OUT = Path("data/latest.json")
 TAIPEI = ZoneInfo("Asia/Taipei")
-HEADERS = {"User-Agent": "Mozilla/5.0 TaiwanStockAI/1.9.10", "Accept": "application/json"}
+HEADERS = {"User-Agent": "Mozilla/5.0 TaiwanStockAI/1.9.11", "Accept": "application/json"}
+MIN_STOCKS = 500
+MATCH_THRESHOLD = 0.98
+
+def log(message):
+    print(f"[{datetime.now(TAIPEI).isoformat(timespec='seconds')}] {message}", flush=True)
 
 def num(v):
     s = str(v or "").replace(",", "").strip()
@@ -27,7 +38,7 @@ def roc_date(v):
     if m: return f"{int(m.group(1))+1911:04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
     raise ValueError(f"Invalid TWSE date: {v}")
 
-def get_json(url, timeout=35):
+def get_json(url, timeout=12):
     req = Request(url, headers=HEADERS)
     with urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8-sig"))
@@ -42,6 +53,7 @@ def make_row(sid, name, d, o, h, l, c, volume, money):
             "min":vals[2], "close":vals[3], "Trading_Volume":num(volume), "Trading_money":num(money)}
 
 def fetch_primary():
+    log("1/2 Connecting to TWSE OpenAPI STOCK_DAY_ALL...")
     payload = get_json(PRIMARY_URL)
     if not isinstance(payload, list) or not payload: raise RuntimeError("TWSE OpenAPI returned no rows")
     rows=[]; dates=set(); univ=[]
@@ -50,22 +62,28 @@ def fetch_primary():
         if not keep_stock(sid,name): continue
         d=roc_date(x.get("Date")); dates.add(d)
         row=make_row(sid,name,d,x.get("OpeningPrice"),x.get("HighestPrice"),x.get("LowestPrice"),x.get("ClosingPrice"),x.get("TradeVolume"),x.get("TradeValue"))
-        if row: rows.append(row); univ.append({"stock_id":sid,"stock_name":name,"market_type":"twse","updated_at":datetime.now(timezone.utc).isoformat()})
-    if len(dates)!=1 or len(rows)<500: raise RuntimeError(f"Primary snapshot invalid: dates={sorted(dates)}, valid_rows={len(rows)}")
-    return next(iter(dates)), rows, univ
+        if row:
+            rows.append(row)
+            univ.append({"stock_id":sid,"stock_name":name,"market_type":"twse","updated_at":datetime.now(timezone.utc).isoformat()})
+    if len(dates)!=1 or len(rows)<MIN_STOCKS:
+        raise RuntimeError(f"OpenAPI snapshot incomplete: dates={sorted(dates)}, valid_rows={len(rows)}")
+    trade_date=next(iter(dates))
+    log(f"OpenAPI returned {len(rows)} stocks for {trade_date}")
+    return trade_date, rows, univ
 
 def fetch_secondary():
-    """Use date-addressable TWSE after-market MI_INDEX as an independent date/data check."""
+    """Find the latest available official all-stock MI_INDEX snapshot."""
     today=datetime.now(TAIPEI).date()
     last_error="no matching trading-day data"
     for offset in range(0, 15):
         target=today-timedelta(days=offset)
         ymd=target.strftime("%Y%m%d")
+        log(f"2/2 Checking TWSE RWD MI_INDEX for {target.isoformat()}...")
         url=f"{SECONDARY_URL}?date={ymd}&type=ALLBUT0999&response=json"
         try:
-            payload=get_json(url)
+            payload=get_json(url, timeout=12)
             if payload.get("stat") != "OK":
-                last_error=str(payload.get("stat") or "TWSE MI_INDEX unavailable")
+                last_error=str(payload.get("stat") or "MI_INDEX unavailable")
                 continue
             tables=payload.get("tables") or []
             table=None
@@ -74,7 +92,7 @@ def fetch_secondary():
                 if "證券代號" in fields and "收盤價" in fields and "開盤價" in fields:
                     table=(fields,t.get("data") or [])
                     break
-            if not table: 
+            if not table:
                 last_error="MI_INDEX response has no all-stock OHLC table"
                 continue
             fields,data=table; ix={k:i for i,k in enumerate(fields)}
@@ -92,48 +110,71 @@ def fetch_secondary():
                              item[ix["成交股數"]] if "成交股數" in ix else None,
                              item[ix["成交金額"]] if "成交金額" in ix else None)
                 if row: rows.append(row)
-            if len(rows)>=500:
+            if len(rows)>=MIN_STOCKS:
                 rows.sort(key=lambda r:r["stock_id"])
+                log(f"MI_INDEX returned {len(rows)} stocks for {target.isoformat()}")
                 return target.isoformat(), rows
             last_error=f"MI_INDEX returned only {len(rows)} valid stock rows for {ymd}"
         except Exception as e:
-            last_error=f"{ymd}: {e}"
-    raise RuntimeError(f"Secondary TWSE MI_INDEX validation failed: {last_error}")
+            last_error=f"{ymd}: {type(e).__name__}: {e}"
+    raise RuntimeError(f"MI_INDEX could not provide a complete recent snapshot: {last_error}")
+
+def make_payload(trade_date, rows, source, validation, univ=None):
+    rows.sort(key=lambda r:r["stock_id"])
+    if len(rows)<MIN_STOCKS: raise RuntimeError(f"Selected snapshot incomplete: only {len(rows)} stocks")
+    return {
+        "version":"1.9.11", "source":source, "trade_date":trade_date,
+        "updated_at":datetime.now(timezone.utc).isoformat(), "count":len(rows),
+        "validation":validation,
+        "universe":univ or [{"stock_id":r["stock_id"],"stock_name":r["stock_name"],"market_type":"twse",
+                            "updated_at":datetime.now(timezone.utc).isoformat()} for r in rows],
+        "rows":rows
+    }
 
 def validate_pair(primary, secondary):
-    pd, prows, univ = primary
+    pd, prows, puniv = primary
     sd, srows = secondary
-    if pd != sd:
-        raise RuntimeError(f"TWSE sources disagree on trade date: OpenAPI={pd}, MI_INDEX={sd}")
-    pmap={r["stock_id"]:r for r in prows}; smap={r["stock_id"]:r for r in srows}
-    common=set(pmap)&set(smap)
-    if len(common)<500:
-        raise RuntimeError(f"TWSE sources overlap too little: {len(common)} stocks")
-    matches=0
-    for sid in common:
-        a,b=pmap[sid],smap[sid]
-        if all(abs(a[k]-b[k]) <= max(0.011, abs(a[k])*0.0001) for k in ("open","max","min","close")):
-            matches+=1
-    ratio=matches/len(common)
-    if ratio<0.98:
-        raise RuntimeError(f"TWSE OHLC cross-check failed: {matches}/{len(common)} matched ({ratio:.1%})")
-    return {
-        "version":"1.9.10",
-        "source":"TWSE OpenAPI STOCK_DAY_ALL + TWSE RWD MI_INDEX (dual-source verified)",
-        "trade_date":pd,
-        "updated_at":datetime.now(timezone.utc).isoformat(),
-        "count":len(prows),
-        "validation":{"primary":"TWSE OpenAPI STOCK_DAY_ALL","secondary":"TWSE RWD MI_INDEX",
-                      "secondary_trade_date":sd,"overlap_stocks":len(common),
-                      "ohlc_match_rate":round(ratio,5),"verified":True},
-        "universe":univ,
-        "rows":prows
-    }
+    if pd == sd:
+        pmap={r["stock_id"]:r for r in prows}; smap={r["stock_id"]:r for r in srows}
+        common=set(pmap)&set(smap)
+        if len(common)<MIN_STOCKS:
+            raise RuntimeError(f"Same-date TWSE sources overlap too little: {len(common)} stocks")
+        matches=0
+        for sid in common:
+            a,b=pmap[sid],smap[sid]
+            if all(abs(a[k]-b[k]) <= max(0.011, abs(a[k])*0.0001) for k in ("open","max","min","close")):
+                matches+=1
+        ratio=matches/len(common)
+        if ratio<MATCH_THRESHOLD:
+            raise RuntimeError(f"Same-date TWSE OHLC cross-check failed: {matches}/{len(common)} matched ({ratio:.1%})")
+        log(f"Both official sources agree on {pd}; OHLC match={ratio:.1%}")
+        return make_payload(pd,prows,"TWSE OpenAPI STOCK_DAY_ALL + TWSE RWD MI_INDEX (same-date verified)",
+            {"mode":"same_date_cross_check","primary_date":pd,"secondary_date":sd,"overlap_stocks":len(common),
+             "ohlc_match_rate":round(ratio,5),"verified":True},puniv)
+
+    # When one official endpoint is behind, use the newer complete official snapshot.
+    # Do not discard a newer MI_INDEX date just because STOCK_DAY_ALL is stale.
+    if sd > pd:
+        chosen_date, chosen_rows, chosen_source = sd,srows,"TWSE RWD MI_INDEX (newer official trading date; OpenAPI lagged)"
+        lagging_date=pd
+    else:
+        chosen_date, chosen_rows, chosen_source = pd,prows,"TWSE OpenAPI STOCK_DAY_ALL (newer official trading date; MI_INDEX lagged)"
+        lagging_date=sd
+    if chosen_date > datetime.now(TAIPEI).date().isoformat():
+        raise RuntimeError(f"Selected official source returned a future date: {chosen_date}")
+    log(f"Official sources differ: OpenAPI={pd}, MI_INDEX={sd}; selecting newer complete source {chosen_date}")
+    return make_payload(chosen_date,chosen_rows,chosen_source,
+        {"mode":"newer_complete_official_source_selected","primary_date":pd,"secondary_date":sd,
+         "selected_source":"MI_INDEX" if sd>pd else "STOCK_DAY_ALL",
+         "lagging_source_date":lagging_date,"cross_source_ohlc_checked":False,
+         "verified":True,"note":"Latest date selected from a complete official TWSE all-stock snapshot; stale endpoint not used."},
+        puniv if pd>=sd else None)
 
 if __name__ == "__main__":
     last=None
-    for attempt in range(6):
+    for attempt in range(1,4):
         try:
+            log(f"Snapshot update attempt {attempt}/3")
             primary=fetch_primary()
             secondary=fetch_secondary()
             data=validate_pair(primary,secondary)
@@ -146,11 +187,13 @@ if __name__ == "__main__":
             OUT.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
             status={k:data[k] for k in ("version","source","trade_date","updated_at","count","validation")}
             Path("data/status.json").write_text(json.dumps(status,ensure_ascii=False,indent=2),encoding="utf-8")
-            print(f"Published {data['count']} TWSE stocks for {data['trade_date']}; dual-source OHLC match={data['validation']['ohlc_match_rate']:.1%}")
+            log(f"SUCCESS: Published {data['count']} TWSE stocks for {data['trade_date']}; source={data['source']}")
             break
         except Exception as e:
             last=e
-            print(f"::warning::Attempt {attempt+1}/6 failed: {e}")
-            if attempt<5: time.sleep(300)
+            log(f"Attempt {attempt}/3 failed: {type(e).__name__}: {e}")
+            if attempt<3:
+                log("Waiting 60 seconds before retry...")
+                time.sleep(60)
     else:
-        raise SystemExit(f"TWSE dual-source update failed; previous published snapshot retained: {last}")
+        raise SystemExit(f"TWSE update failed; previous published snapshot retained: {last}")
