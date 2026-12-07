@@ -485,7 +485,24 @@ function renderIndustryHistory(){
  }).sort((a,b)=>b.strength-a.strength);
  el.innerHTML=marketTile('累積快照',`${snaps.length} 日`,'僅計算本機已開啟並記錄的日期')+marketTile('最新快照日期',current.date,'以台股 TOP 10 資料日為準')+marketTile('領先產業',rows[0]?.name||'—',`強度 ${rows[0]?.strength??'—'}`)+marketTile('歷史資料起點',snaps[0]?.date||'—','不回填未保存的舊排名');
 }
-async function renderGlobalDashboard(){renderTWIndustry();renderIndustryHistory();await loadUSMarket()}
+async 
+const INDUSTRY_MODEL_PATH='./data/industry_strength.json';
+async function loadIndustryStrengthModel(){
+ const meta=$('industryMarketMeta'),table=$('industryStrengthTable'),ranks=$('industryAdjustedRanks');
+ if(!meta||!table||!ranks)return;
+ try{
+  const res=await fetch(INDUSTRY_MODEL_PATH+'?v='+Date.now(),{cache:'no-store'});
+  if(!res.ok)throw Error('全市場產業模型尚未建立');
+  const d=await res.json();
+  if(d.status!=='ready')throw Error('產業模型仍在建置中');
+  meta.textContent=`資料日：${d.trade_date}｜分析上市普通股：${Number(d.stocks_analyzed||0).toLocaleString()} 檔｜產業分類未辨識：${Number(d.unclassified_stocks||0).toLocaleString()} 檔｜產業分數獨立於原始個股評分`;
+  table.innerHTML=`<table class="global-table"><thead><tr><th>排名</th><th>產業</th><th>強度</th><th>上漲家數比</th><th>相對大盤</th><th>成交金額成長</th><th>短線TOP10</th><th>連續強勢</th><th>均線趨勢</th><th>狀態</th></tr></thead><tbody>${(d.industries||[]).slice(0,20).map((x,i)=>`<tr><td>${i+1}</td><td><b>${escapeHtml(x.industry)}</b><div class="global-note">${x.stock_count} 檔</div></td><td><b>${fmt(x.strength,1)}</b><div class="global-bar"><i style="width:${Math.max(0,Math.min(100,x.strength))}%"></i></div></td><td>${fmt(x.up_breadth,1)}%</td><td class="${pctClass(x.relative_strength)}">${pctText(x.relative_strength)}</td><td class="${pctClass(x.turnover_growth)}">${pctText(x.turnover_growth)}</td><td>${x.short_top10_count}</td><td>${x.streak} 日</td><td>${fmt(x.trend_pct,1)}%</td><td>${x.status}</td></tr>`).join('')}</tbody></table><p class="global-note">產業強度權重：上漲廣度20%、相對大盤20%、成交金額成長20%、TOP10集中度15%、連續強勢15%、均線趨勢10%。產業分類以代號／名稱關鍵字初步歸類，未分類股票仍納入市場廣度基準。</p>`;
+  const short=d.adjusted_short_top10||[],swing=d.adjusted_swing_top10||[];
+  const render=(rows,label,base)=>`<tr><th colspan="7">${label}</th></tr>`+rows.map((x,i)=>`<tr><td>${i+1}</td><td><b>${escapeHtml(x.stock_name||x.stock_id)}</b><div class="global-note">${x.stock_id}</div></td><td>${escapeHtml(x.industry||'未分類')}</td><td>${fmt(x[base],1)}</td><td>${fmt(x.industry_strength,1)}</td><td class="${Number(x.industry_bonus)>=0?'global-up':'global-down'}">${Number(x.industry_bonus)>0?'+':''}${fmt(x.industry_bonus,2)}</td><td><b>${fmt(x.adjusted_score,2)}</b></td></tr>`).join('');
+  ranks.innerHTML=`<table class="global-table"><thead><tr><th>排名</th><th>股票</th><th>產業</th><th>原始分數</th><th>產業強度</th><th>產業加權</th><th>參考分數</th></tr></thead><tbody>${render(short,'短線產業加權 TOP 10','short_score')}${render(swing,'波段產業加權 TOP 10','swing_score')}</tbody></table><p class="global-note">加權公式：產業強度 50 分為中性；每高／低 50 分區間映射至最高 +5／最低 -5 分。原始短線／波段分數及既有 TOP 10、回測均不變。此表僅在原有短線／波段候選名單內重新排序。</p>`;
+ }catch(e){meta.textContent=e.message+'；請先執行 GitHub Actions 的每日台股更新。';table.innerHTML='<div class="empty">尚無全市場產業強度資料</div>';ranks.innerHTML='<div class="empty">尚無產業加權排名資料</div>'}
+}
+async function renderGlobalDashboard(){renderTWIndustry();renderIndustryHistory();await Promise.all([loadUSMarket(),loadIndustryStrengthModel()])}
 function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'});if(view==='global'){renderGlobalDashboard()}if(view==='chart'){requestAnimationFrame(()=>{const requested=String(window.__chartRequestedStockId||'');const sel=$('chartStockSelect');if(requested&&sel&&[...sel.options].some(o=>o.value===requested))sel.value=requested;const sid=requested||(sel?.value||'');if(sid)drawChart(sid)})}}
 
 if($('addWatchBtn'))$('addWatchBtn').onclick=addWatchStock;

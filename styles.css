@@ -126,3 +126,10 @@ canvas.indicator-canvas{display:block!important;width:100%!important;height:148p
 #usRotation .global-table td:last-child{font-weight:700}
 #crossMarketLinks .global-table td{white-space:normal;min-width:100px}
 #twIndustryHistory .global-tile{min-height:86px}
+
+/* V1.9.14 full-market industry scoring */
+#industryStrengthTable .global-table td,#industryAdjustedRanks .global-table td{white-space:nowrap}
+#industryStrengthTable .global-table td:nth-child(2),#industryAdjustedRanks .global-table td:nth-child(2){white-space:normal}
+#industryStrengthTable .global-bar{min-width:48px}
+#industryAdjustedRanks .global-table th[colspan]{background:var(--bg);text-align:left;color:var(--text)}
+@media(max-width:700px){#industryStrengthTable,#industryAdjustedRanks{overflow-x:auto}}
