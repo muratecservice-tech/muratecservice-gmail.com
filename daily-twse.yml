@@ -23,11 +23,15 @@ jobs:
         run: python cloud_update.py
       - name: Build canonical TOP 10 ranking (existing scoring rules)
         run: python build_ranking.py
-      - name: Publish latest official snapshot and canonical ranking
+      - name: Build full-market industry strength and auxiliary rankings
+        run: python build_industry_strength.py
+      - name: Build full-market assessment and three-year industry history
+        run: python build_market_assessment.py
+      - name: Publish latest official snapshot, rankings and assessment reports
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/latest.json data/status.json data/ranking.json
+          git add data/latest.json data/status.json data/ranking.json data/industry_strength.json data/market_assessment.json data/industry_history_3y.json
           if git diff --cached --quiet; then
             echo "No verified snapshot change to publish"
           else
