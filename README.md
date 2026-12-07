@@ -1,22 +1,42 @@
-# 台股 AI 智慧投資儀表板 V1.9.14
+# 台股 AI 智慧投資儀表板 V1.9.15 — 完整市場評估版
 
-## V1.9.14：產業強度評分與個股雙層排名
-- 新增全上市普通股產業強度分析，由 GitHub Actions 在雲端讀取既有三年歷史日K與最新行情，避免手機端一次載入大量 IndexedDB 資料。
-- 產業強度滿分 100：產業上漲家數比例 20%、相對大盤強度 20%、成交金額成長 20%、短線 TOP10 集中度 15%、連續強勢 15%、均線趨勢 10%。
-- 新增產業強度排名表，顯示產業成分股數、上漲廣度、相對大盤報酬、成交金額成長、TOP10 數、連續強勢天數及均線趨勢。
-- 新增產業加權個股短線／波段 TOP10：保留原始個股分數，另計算獨立參考分數。
-- 產業加權幅度最高 +5、最低 -5；公式為 `bonus = clamp((industry_strength - 50) / 50 * 5, -5, +5)`。
-- 原有 `build_ranking.py`、短線／波段個股評分、原始 TOP10、三年回測公式均不修改。
-- 產業加權排名僅在原有短線 TOP10 與波段 TOP10 候選集合中重新排序；不是全市場個股重新計分。
-- 產業強度分析範圍為 TWSE 上市普通股，排除 ETF／權證等非四位數代碼；需至少 61 根日K。
-- 產業分類以股票代號／名稱關鍵字初步映射，未辨識者保留在「未分類」並納入全市場上漲廣度基準。分類表應逐步以正式產業分類資料取代。
-- 連續強勢天數從本版每日模型部署後開始累積，不回填不存在的舊產業排名。
+## 本版定位
+以已修正前端的 V1.9.14.1 為基礎，整合大盤環境、產業強度、個股雙層評分、資料品質及三年產業歷史評估。保留既有功能及資料結構。
 
-## 更新方式
-1. 將 ZIP 內容更新至原 GitHub Repository，保留既有 Repository 設定及 `data/history/`。
-2. 到 GitHub Actions 手動執行 `Daily TWSE close snapshot`，確認 `Build full-market industry strength and auxiliary rankings` 成功。
-3. 確認 Repository 新增／更新 `data/industry_strength.json`。
-4. 重新整理網站或關閉後重新開啟 Android PWA，進入「美股／產業輪動」查看新增兩個區塊。
+## V1.9.15 新增
+1. **全市場環境評估**：全上市普通股上漲／下跌／平盤家數、站上 MA20／MA60 比例、20 日報酬中位數、平均成交金額變化，產生 0–100 描述性環境分數。
+2. **資料品質診斷**：行情筆數、具備至少 61 根日K股票數、歷史起訖日、排名日期一致性、官方產業分類覆蓋率。
+3. **三年產業歷史比較**：使用歷史日K建立產業等權日報酬序列，顯示累積報酬、年化報酬、最大回撤、正報酬月份比例。
+4. **整合首頁與研究頁**：首頁顯示市場環境摘要；美股／產業頁顯示市場資料品質與產業歷史比較；三年回測頁增加產業歷史分析。
+5. **資料發布**：每日 TWSE workflow 在官方行情驗證、原始排名及產業模型後，新增執行 `build_market_assessment.py`，並發布 `market_assessment.json`、`industry_history_3y.json`。
+6. **PWA 快取更新**：更新 Service Worker cache key，所有 `/data/*.json` 使用 no-store 讀取，避免手機載入舊資料。
 
-## 原有功能保留
-本版以 V1.9.13 為基礎，保留美股每日行情與風險指標、ETF輪動、美台產業映射、TWSE官方行情驗證、日期保護、IndexedDB、PWA、Supabase、自選清單、歷史建庫及既有工作流程。
+## 原有功能與限制
+- `build_ranking.py` 未修改；原始短線／波段評分、原始 TOP 10、突破排名與既有三年策略回測規則保留。
+- 產業加權仍是獨立輔助排名，最高 +5／最低 -5；不取代原始個股評分。
+- 既有 `data/history/` 全部保留；不清除 IndexedDB、localStorage、自選股或手機資料。
+- 三年產業歷史比較是「產業等權歷史績效分析」，不是新產業加權選股策略的完整逐日投資組合回測；不能將其誤讀為策略勝率。
+- 產業指數未納入股利、交易成本及成分股定期調整；使用目前可取得的歷史股票資料，存在存活者偏差及產業分類誤差。
+- 市場環境 0–100 分為描述性指標，不是預測或買賣訊號。
+- 官方分類來源若無法取得，會以備援關鍵字分類；畫面及 JSON 會顯示官方分類覆蓋率，避免把備援分類當成完整官方分類。
+- Yahoo Finance 美股資料仍為非官方免費端點；資料日期可能與台股不同。
+
+## 部署
+1. 下載 ZIP，解壓縮後更新原 Repository `main` 分支。
+2. 保留整個 `data/history/`、原有 workflow、icons、Supabase、PWA 及所有設定。
+3. GitHub Actions 手動執行 **Daily TWSE close snapshot**。
+4. 確認以下步驟成功：
+   - Build canonical TOP 10 ranking
+   - Build full-market industry strength and auxiliary rankings
+   - Build full-market assessment and three-year industry history
+5. 確認 Repository 更新：
+   - `data/industry_strength.json`
+   - `data/market_assessment.json`
+   - `data/industry_history_3y.json`
+6. 等待 GitHub Pages 部署成功，桌面 Chrome 使用 `Ctrl + Shift + R`；Android PWA 關閉後重新開啟。
+
+## 驗收重點
+- 首頁「全市場環境評估」顯示資料日期、廣度、MA20／MA60。
+- 「美股／產業輪動」顯示資料品質、官方產業分類覆蓋率及三年產業歷史比較。
+- 「三年回測」保留既有自選股票策略回測，並增加三年產業歷史比較。
+- 原始 TOP 10、短線／波段原始分數應與 V1.9.14.1 相同（同一資料日及相同本機資料前提）。

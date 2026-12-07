@@ -2,7 +2,7 @@
 """Build full-market TWSE industry strength and auxiliary industry-adjusted rankings.
 Does not modify the canonical stock scoring formula or ranking.json.
 """
-import gzip,json,re,csv,io
+import gzip,json,re,csv,io,os
 from pathlib import Path
 from collections import defaultdict
 from datetime import datetime,timezone
@@ -69,7 +69,7 @@ def industry(sid,name,official_map=None):
 
 def avg(a): return sum(a)/len(a) if a else 0.0
 def main():
-    official_map=fetch_official_industry_map()
+    official_map={} if os.getenv('V1915_SKIP_CLASSIFICATION_FETCH')=='1' else fetch_official_industry_map()
     manifest=json.loads(MANIFEST.read_text(encoding='utf8'))
     latest=json.loads(LATEST.read_text(encoding='utf8'))
     rank=json.loads(RANK.read_text(encoding='utf8'))
@@ -153,7 +153,7 @@ def main():
         return sorted(out,key=lambda x:(-x['adjusted_score'],-float(x.get('money20') or 0)))[:10]
     payload={'version':'1.9.14','status':'ready' if stock else 'building','trade_date':date,
       'updated_at':datetime.now(timezone.utc).isoformat(),'universe':'TWSE listed common stocks with 61+ daily bars',
-      'stocks_analyzed':len(stock),'unclassified_stocks':sum(1 for x in stock if x['industry']=='未分類'),'classification_source':'Official SFB/TWSE issuer industry CSV where available; keyword fallback for missing codes',
+      'stocks_analyzed':len(stock),'unclassified_stocks':sum(1 for x in stock if x['industry']=='未分類'),'official_classified_stocks':sum(1 for x in stock if str(x['stock_id']) in official_map),'official_classification_coverage_pct':round(sum(1 for x in stock if str(x['stock_id']) in official_map)/max(1,len(stock))*100,1),'classification_source':'Official SFB/TWSE issuer industry CSV where available; keyword fallback for missing codes',
       'formula':{'breadth':20,'relative_strength':20,'turnover_growth':20,'top10_concentration':15,'consecutive_strength':15,'moving_average_trend':10},
       'bonus_cap':BONUS_CAP,'industries':industries,
       'adjusted_short_top10':adjusted(rank.get('top10',[]),'short_score'),

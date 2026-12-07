@@ -109,7 +109,7 @@ function renderRank(){const rows=rankingRows(rankMode),titles={short:'短線型 
 
 function table(rows,cols){return `<table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${String(r[c]??'').replaceAll('&','&amp;').replaceAll('<','&lt;')}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function stockId(input){const v=(input||'').trim();if(!v)return '';const m=v.match(/\((\w+)\)$/);if(m)return m[1];return v.replace(/\D/g,'')||v}
-async function refreshUI(){const prices=await getAll('prices'),univ=(await getAll('universe')).filter(x=>x.market_type==='twse');const activeIds=new Set(univ.map(x=>String(x.stock_id)));const activePrices=prices.filter(x=>activeIds.has(String(x.stock_id)));window.priceCache=activePrices;$('mStocks').textContent=new Set(activePrices.map(x=>x.stock_id)).size;$('mBars').textContent=activePrices.length;$('dataStatus').textContent=`本機保存 ${new Set(activePrices.map(x=>x.stock_id)).size} 檔上市股票／${activePrices.length.toLocaleString()} 根日K`;$('todayLabel').textContent=new Date().toLocaleDateString('zh-TW');const opts=univ;$('stockOptions').innerHTML=opts.map(x=>`<option value="${x.stock_id}">${x.stock_name||''}</option>`).join('');try{scanRows=analyzeAll();refreshChartOptions();$('mShort').textContent=Math.min(10,scanRows.filter(x=>!x.low_liquidity).length);$('mSwing').textContent='TOP 10';renderHomeAlerts();}catch(e){}await updateDBInfo()}
+async function refreshUI(){loadFullMarketAssessment();const prices=await getAll('prices'),univ=(await getAll('universe')).filter(x=>x.market_type==='twse');const activeIds=new Set(univ.map(x=>String(x.stock_id)));const activePrices=prices.filter(x=>activeIds.has(String(x.stock_id)));window.priceCache=activePrices;$('mStocks').textContent=new Set(activePrices.map(x=>x.stock_id)).size;$('mBars').textContent=activePrices.length;$('dataStatus').textContent=`本機保存 ${new Set(activePrices.map(x=>x.stock_id)).size} 檔上市股票／${activePrices.length.toLocaleString()} 根日K`;$('todayLabel').textContent=new Date().toLocaleDateString('zh-TW');const opts=univ;$('stockOptions').innerHTML=opts.map(x=>`<option value="${x.stock_id}">${x.stock_name||''}</option>`).join('');try{scanRows=analyzeAll();refreshChartOptions();$('mShort').textContent=Math.min(10,scanRows.filter(x=>!x.low_liquidity).length);$('mSwing').textContent='TOP 10';renderHomeAlerts();}catch(e){}await updateDBInfo()}
 function renderHomeAlerts(){const a=currentTopRows();$('homeAlerts').innerHTML=a.length?`<div class="home-top10">${a.map((x,i)=>`<div class="home-top10-row"><b>${i+1}</b><span>${x.stock_name} <small>${x.stock_id}</small></span><strong>${x.short_score}分</strong></div>`).join('')}</div>`:'目前沒有足夠資料產生上市股票 TOP 10。請先同步行情並累積至少65根日K。';}
 
 let entryRenderSeq=0;
@@ -494,15 +494,45 @@ async function loadIndustryStrengthModel(){
   if(!res.ok)throw Error('全市場產業模型尚未建立');
   const d=await res.json();
   if(d.status!=='ready')throw Error('產業模型仍在建置中');
-  meta.textContent=`資料日：${d.trade_date}｜分析上市普通股：${Number(d.stocks_analyzed||0).toLocaleString()} 檔｜產業分類未辨識：${Number(d.unclassified_stocks||0).toLocaleString()} 檔｜產業分數獨立於原始個股評分`;
+  meta.textContent=`資料日：${d.trade_date}｜分析上市普通股：${Number(d.stocks_analyzed||0).toLocaleString()} 檔｜官方產業分類覆蓋率：${fmt(d.official_classification_coverage_pct,1)}%｜未分類：${Number(d.unclassified_stocks||0).toLocaleString()} 檔｜產業分數獨立於原始個股評分`;
   table.innerHTML=`<table class="global-table"><thead><tr><th>排名</th><th>產業</th><th>強度</th><th>上漲家數比</th><th>相對大盤</th><th>成交金額成長</th><th>短線TOP10</th><th>連續強勢</th><th>均線趨勢</th><th>狀態</th></tr></thead><tbody>${(d.industries||[]).slice(0,20).map((x,i)=>`<tr><td>${i+1}</td><td><b>${escapeHtml(x.industry)}</b><div class="global-note">${x.stock_count} 檔</div></td><td><b>${fmt(x.strength,1)}</b><div class="global-bar"><i style="width:${Math.max(0,Math.min(100,x.strength))}%"></i></div></td><td>${fmt(x.up_breadth,1)}%</td><td class="${pctClass(x.relative_strength)}">${pctText(x.relative_strength)}</td><td class="${pctClass(x.turnover_growth)}">${pctText(x.turnover_growth)}</td><td>${x.short_top10_count}</td><td>${x.streak} 日</td><td>${fmt(x.trend_pct,1)}%</td><td>${x.status}</td></tr>`).join('')}</tbody></table><p class="global-note">產業強度權重：上漲廣度20%、相對大盤20%、成交金額成長20%、TOP10集中度15%、連續強勢15%、均線趨勢10%。產業分類以代號／名稱關鍵字初步歸類，未分類股票仍納入市場廣度基準。</p>`;
   const short=d.adjusted_short_top10||[],swing=d.adjusted_swing_top10||[];
   const render=(rows,label,base)=>`<tr><th colspan="7">${label}</th></tr>`+rows.map((x,i)=>`<tr><td>${i+1}</td><td><b>${escapeHtml(x.stock_name||x.stock_id)}</b><div class="global-note">${x.stock_id}</div></td><td>${escapeHtml(x.industry||'未分類')}</td><td>${fmt(x[base],1)}</td><td>${fmt(x.industry_strength,1)}</td><td class="${Number(x.industry_bonus)>=0?'global-up':'global-down'}">${Number(x.industry_bonus)>0?'+':''}${fmt(x.industry_bonus,2)}</td><td><b>${fmt(x.adjusted_score,2)}</b></td></tr>`).join('');
   ranks.innerHTML=`<table class="global-table"><thead><tr><th>排名</th><th>股票</th><th>產業</th><th>原始分數</th><th>產業強度</th><th>產業加權</th><th>參考分數</th></tr></thead><tbody>${render(short,'短線產業加權 TOP 10','short_score')}${render(swing,'波段產業加權 TOP 10','swing_score')}</tbody></table><p class="global-note">加權公式：產業強度 50 分為中性；每高／低 50 分區間映射至最高 +5／最低 -5 分。原始短線／波段分數及既有 TOP 10、回測均不變。此表僅在原有短線／波段候選名單內重新排序。</p>`;
  }catch(e){meta.textContent=e.message+'；請先執行 GitHub Actions 的每日台股更新。';table.innerHTML='<div class="empty">尚無全市場產業強度資料</div>';ranks.innerHTML='<div class="empty">尚無產業加權排名資料</div>'}
 }
-async function renderGlobalDashboard(){renderTWIndustry();renderIndustryHistory();await Promise.all([loadUSMarket(),loadIndustryStrengthModel()])}
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'});if(view==='global'){renderGlobalDashboard()}if(view==='chart'){requestAnimationFrame(()=>{const requested=String(window.__chartRequestedStockId||'');const sel=$('chartStockSelect');if(requested&&sel&&[...sel.options].some(o=>o.value===requested))sel.value=requested;const sid=requested||(sel?.value||'');if(sid)drawChart(sid)})}}
+
+const MARKET_ASSESSMENT_PATH='./data/market_assessment.json';
+const INDUSTRY_3Y_PATH='./data/industry_history_3y.json';
+async function loadFullMarketAssessment(){
+ try{
+  const r=await fetch(MARKET_ASSESSMENT_PATH+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('尚無全市場評估資料');
+  const d=await r.json(),m=d.market_regime||{},q=d.data_quality||{};
+  const targets=['marketAssessmentGrid','marketAssessmentGridGlobal'];
+  const content=marketTile('市場環境分數',`${fmt(m.score,1)} / 100`,m.label||'—',m.score>=65?'global-up':m.score<45?'global-down':'global-neutral')+
+   marketTile('上漲／下跌／平盤',`${m.advancers||0} / ${m.decliners||0} / ${m.unchanged||0}`,`分析 ${m.analyzed_stocks||0} 檔上市普通股`)+
+   marketTile('站上 MA20',`${fmt(m.components?.above_ma20,1)}%`,'短期趨勢廣度')+
+   marketTile('站上 MA60',`${fmt(m.components?.above_ma60,1)}%`,'中期趨勢廣度')+
+   marketTile('20日中位數報酬',pctText(m.components?.median_return_20d),'降低極端值影響')+
+   marketTile('平均成交金額變化',pctText(m.components?.average_turnover_growth),'近5日均額對前20日均額');
+  targets.forEach(id=>{const el=$(id);if(el)el.innerHTML=content});
+  ['marketRegimeBadge','marketRegimeBadgeGlobal'].forEach(id=>{const el=$(id);if(el){el.textContent=`${m.label||'未知'}｜${fmt(m.score,1)}分`;el.className='tag '+(m.score>=65?'green':m.score<45?'red':'gold')}});
+  const note=`資料日：${d.trade_date}｜最新上市行情 ${q.latest_rows||0} 筆｜具備至少61根日K：${q.history_bars_eligible||0} 檔｜歷史資料：${q.history_start||'—'} 至 ${q.history_end||'—'}｜排名日期一致：${q.latest_date_consistent?'是':'否'}｜官方分類覆蓋率：${fmt(q.official_classification_coverage_pct,1)}%｜產業模型日期：${q.industry_model_date||'尚未產生'}。${d.note||''}`;
+  ['marketAssessmentNote','marketQualityNote'].forEach(id=>{const el=$(id);if(el)el.textContent=note});
+ }catch(e){['marketAssessmentGrid','marketAssessmentGridGlobal'].forEach(id=>{const el=$(id);if(el)el.innerHTML=`<div class="empty">${escapeHtml(e.message)}；請執行每日台股更新工作流程。</div>`})}
+}
+async function loadIndustry3YHistory(){
+ try{
+  const r=await fetch(INDUSTRY_3Y_PATH+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('尚無三年產業歷史分析');
+  const d=await r.json(),rows=d.industries||[];
+  const meta=`資料日：${d.trade_date||'—'}｜歷史區間：${d.history_start||'—'} 至 ${d.history_end||'—'}｜產業數：${rows.length}`;
+  const table=`<table class="global-table"><thead><tr><th>排名</th><th>產業</th><th>累積報酬</th><th>年化報酬</th><th>最大回撤</th><th>正報酬月份</th><th>交易日</th></tr></thead><tbody>${rows.slice(0,20).map((x,i)=>`<tr><td>${i+1}</td><td><b>${escapeHtml(x.industry)}</b></td><td class="${pctClass(x.total_return_pct)}">${pctText(x.total_return_pct)}</td><td class="${pctClass(x.annualized_return_pct)}">${pctText(x.annualized_return_pct)}</td><td class="global-down">${pctText(x.max_drawdown_pct)}</td><td>${fmt(x.positive_month_ratio,1)}% (${x.months}月)</td><td>${Number(x.trading_days||0).toLocaleString()}</td></tr>`).join('')}</tbody></table>`;
+  const a=$('industry3YMeta'),b=$('industry3YTable'),c=$('industry3YTableGlobal'),m=$('industry3YMethodGlobal');
+  if(a)a.textContent=meta;if(b)b.innerHTML=table;if(c)c.innerHTML=table;if(m)m.textContent=d.method||'歷史產業比較僅供研究，不代表未來績效。';
+ }catch(e){['industry3YTable','industry3YTableGlobal'].forEach(id=>{const el=$(id);if(el)el.innerHTML=`<div class="empty">${escapeHtml(e.message)}；請先執行每日台股更新。</div>`})}
+}
+async function renderGlobalDashboard(){renderTWIndustry();renderIndustryHistory();await Promise.all([loadUSMarket(),loadIndustryStrengthModel(),loadFullMarketAssessment(),loadIndustry3YHistory()])}
+function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'});if(view==='global'){renderGlobalDashboard()}if(view==='backtest'){loadIndustry3YHistory()}if(view==='chart'){requestAnimationFrame(()=>{const requested=String(window.__chartRequestedStockId||'');const sel=$('chartStockSelect');if(requested&&sel&&[...sel.options].some(o=>o.value===requested))sel.value=requested;const sid=requested||(sel?.value||'');if(sid)drawChart(sid)})}}
 
 if($('addWatchBtn'))$('addWatchBtn').onclick=addWatchStock;
 if($('customEvaluateBtn'))$('customEvaluateBtn').onclick=()=>evaluateCustomStock($('customStockInput').value);
