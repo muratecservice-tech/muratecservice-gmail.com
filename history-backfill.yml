@@ -50,16 +50,6 @@ jobs:
           git add data/history/
           git diff --cached --quiet || git commit -m "chore: add TWSE historical data batch ${{ steps.history.outputs.batch }}"
           git push
-      - name: Rebuild canonical TOP 10 after history update
-        if: steps.history.outputs.result == 'published' || steps.history.outputs.result == 'complete'
-        run: python build_ranking.py
-      - name: Publish canonical TOP 10
-        if: steps.history.outputs.result == 'published' || steps.history.outputs.result == 'complete'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/ranking.json
-          if git diff --cached --quiet; then echo "No ranking change"; else git commit -m "chore: publish canonical TWSE TOP10"; git push; fi
       - name: Report quota wait
         if: steps.history.outputs.result == 'quota_wait'
         run: echo "FinMind hourly quota is not available yet. The next hourly schedule will retry automatically."
