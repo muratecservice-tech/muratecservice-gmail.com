@@ -1,10 +1,387 @@
 {
-  "status": "pending",
+  "status": "ready",
   "source": "Yahoo Finance chart endpoint (unofficial/free)",
-  "trade_date": null,
-  "updated_at": null,
-  "indices": [],
-  "risk": [],
-  "sectors": [],
-  "items": {}
+  "trade_date": "2026-12-04",
+  "trade_date_basis": "Most common date among major US equity indices",
+  "updated_at": "2026-12-07T02:14:22+00:00",
+  "indices": [
+    {
+      "symbol": "^GSPC",
+      "last": 7297.0698,
+      "pct_1d": -1.4706,
+      "pct_5d": -0.0058,
+      "pct_20d": -0.7705,
+      "date": "2026-12-04",
+      "name": "S&P 500"
+    },
+    {
+      "symbol": "^IXIC",
+      "last": 24186.7793,
+      "pct_1d": -2.3664,
+      "pct_5d": 0.2374,
+      "pct_20d": -0.5273,
+      "date": "2026-12-04",
+      "name": "NASDAQ 綜合"
+    },
+    {
+      "symbol": "^DJI",
+      "last": 50760.7891,
+      "pct_1d": -0.7742,
+      "pct_5d": -0.0279,
+      "pct_20d": -1.4795,
+      "date": "2026-12-04",
+      "name": "道瓊工業"
+    },
+    {
+      "symbol": "^NDX",
+      "last": 26895.3906,
+      "pct_1d": -2.5917,
+      "pct_5d": 0.6323,
+      "pct_20d": 0.9973,
+      "date": "2026-12-04",
+      "name": "NASDAQ 100"
+    },
+    {
+      "symbol": "^RUT",
+      "last": 2772.9099,
+      "pct_1d": -0.2084,
+      "pct_5d": 0.8221,
+      "pct_20d": 1.5759,
+      "date": "2026-12-04",
+      "name": "Russell 2000"
+    },
+    {
+      "symbol": "^SOX",
+      "last": 9362.4805,
+      "pct_1d": -6.3966,
+      "pct_5d": 1.9133,
+      "pct_20d": 3.899,
+      "date": "2026-12-04",
+      "name": "費城半導體"
+    }
+  ],
+  "risk": [
+    {
+      "symbol": "^VIX",
+      "last": 21.67,
+      "pct_1d": 17.389,
+      "pct_5d": -8.9878,
+      "pct_20d": -15.4836,
+      "date": "2026-12-04",
+      "name": "VIX 波動率",
+      "unit": "指數點"
+    },
+    {
+      "symbol": "^TNX",
+      "last": 5.022,
+      "pct_1d": -1.0638,
+      "pct_5d": 1.7423,
+      "pct_20d": 3.8247,
+      "date": "2026-12-04",
+      "name": "美國10年債殖利率",
+      "unit": "%"
+    },
+    {
+      "symbol": "DX-Y.NYB",
+      "last": 104.999,
+      "pct_1d": 0.0944,
+      "pct_5d": 0.5834,
+      "pct_20d": 2.6383,
+      "date": "2026-12-07",
+      "name": "美元指數",
+      "unit": "指數點"
+    }
+  ],
+  "sectors": [
+    {
+      "symbol": "SOXX",
+      "last": 137.6,
+      "pct_1d": -6.5852,
+      "pct_5d": 2.633,
+      "pct_20d": 4.3215,
+      "date": "2026-12-04",
+      "name": "半導體 ETF",
+      "relative_sp500": 5.092
+    },
+    {
+      "symbol": "SMH",
+      "last": 440.79,
+      "pct_1d": -6.049,
+      "pct_5d": 0.1659,
+      "pct_20d": -1.55,
+      "date": "2026-12-04",
+      "name": "半導體 ETF",
+      "relative_sp500": -0.7795
+    },
+    {
+      "symbol": "XLK",
+      "last": 160.81,
+      "pct_1d": -3.7585,
+      "pct_5d": 0.4121,
+      "pct_20d": -0.9669,
+      "date": "2026-12-04",
+      "name": "科技",
+      "relative_sp500": -0.1964
+    },
+    {
+      "symbol": "XLC",
+      "last": 108.03,
+      "pct_1d": -0.5523,
+      "pct_5d": 0.5117,
+      "pct_20d": 3.5365,
+      "date": "2026-12-04",
+      "name": "通訊服務",
+      "relative_sp500": 4.307
+    },
+    {
+      "symbol": "XLF",
+      "last": 56.45,
+      "pct_1d": -0.265,
+      "pct_5d": -1.2421,
+      "pct_20d": -1.8261,
+      "date": "2026-12-04",
+      "name": "金融",
+      "relative_sp500": -1.0556
+    },
+    {
+      "symbol": "XLI",
+      "last": 170.65,
+      "pct_1d": -0.9576,
+      "pct_5d": 3.0744,
+      "pct_20d": 5.0348,
+      "date": "2026-12-04",
+      "name": "工業",
+      "relative_sp500": 5.8053
+    },
+    {
+      "symbol": "XLE",
+      "last": 62.91,
+      "pct_1d": 0.1273,
+      "pct_5d": 2.0107,
+      "pct_20d": 2.0769,
+      "date": "2026-12-04",
+      "name": "能源",
+      "relative_sp500": 2.8474
+    },
+    {
+      "symbol": "XLY",
+      "last": 119.95,
+      "pct_1d": -0.679,
+      "pct_5d": -0.0167,
+      "pct_20d": 1.9636,
+      "date": "2026-12-04",
+      "name": "非必需消費",
+      "relative_sp500": 2.7341
+    },
+    {
+      "symbol": "XLP",
+      "last": 92.62,
+      "pct_1d": 1.0033,
+      "pct_5d": -0.0647,
+      "pct_20d": 1.5014,
+      "date": "2026-12-04",
+      "name": "必需消費",
+      "relative_sp500": 2.2719
+    },
+    {
+      "symbol": "XLV",
+      "last": 185.38,
+      "pct_1d": 1.567,
+      "pct_5d": 0.6406,
+      "pct_20d": 0.2542,
+      "date": "2026-12-04",
+      "name": "醫療保健",
+      "relative_sp500": 1.0247
+    },
+    {
+      "symbol": "XLU",
+      "last": 44.41,
+      "pct_1d": -0.5375,
+      "pct_5d": 1.555,
+      "pct_20d": 2.5635,
+      "date": "2026-12-04",
+      "name": "公用事業",
+      "relative_sp500": 3.334
+    },
+    {
+      "symbol": "IWM",
+      "last": 275.8,
+      "pct_1d": -0.3289,
+      "pct_5d": 0.7341,
+      "pct_20d": 1.7787,
+      "date": "2026-12-04",
+      "name": "羅素2000小型股",
+      "relative_sp500": 2.5492
+    }
+  ],
+  "items": {
+    "^GSPC": {
+      "symbol": "^GSPC",
+      "last": 7297.0698,
+      "pct_1d": -1.4706,
+      "pct_5d": -0.0058,
+      "pct_20d": -0.7705,
+      "date": "2026-12-04"
+    },
+    "^IXIC": {
+      "symbol": "^IXIC",
+      "last": 24186.7793,
+      "pct_1d": -2.3664,
+      "pct_5d": 0.2374,
+      "pct_20d": -0.5273,
+      "date": "2026-12-04"
+    },
+    "^DJI": {
+      "symbol": "^DJI",
+      "last": 50760.7891,
+      "pct_1d": -0.7742,
+      "pct_5d": -0.0279,
+      "pct_20d": -1.4795,
+      "date": "2026-12-04"
+    },
+    "^NDX": {
+      "symbol": "^NDX",
+      "last": 26895.3906,
+      "pct_1d": -2.5917,
+      "pct_5d": 0.6323,
+      "pct_20d": 0.9973,
+      "date": "2026-12-04"
+    },
+    "^RUT": {
+      "symbol": "^RUT",
+      "last": 2772.9099,
+      "pct_1d": -0.2084,
+      "pct_5d": 0.8221,
+      "pct_20d": 1.5759,
+      "date": "2026-12-04"
+    },
+    "^SOX": {
+      "symbol": "^SOX",
+      "last": 9362.4805,
+      "pct_1d": -6.3966,
+      "pct_5d": 1.9133,
+      "pct_20d": 3.899,
+      "date": "2026-12-04"
+    },
+    "^VIX": {
+      "symbol": "^VIX",
+      "last": 21.67,
+      "pct_1d": 17.389,
+      "pct_5d": -8.9878,
+      "pct_20d": -15.4836,
+      "date": "2026-12-04"
+    },
+    "^TNX": {
+      "symbol": "^TNX",
+      "last": 5.022,
+      "pct_1d": -1.0638,
+      "pct_5d": 1.7423,
+      "pct_20d": 3.8247,
+      "date": "2026-12-04"
+    },
+    "DX-Y.NYB": {
+      "symbol": "DX-Y.NYB",
+      "last": 104.999,
+      "pct_1d": 0.0944,
+      "pct_5d": 0.5834,
+      "pct_20d": 2.6383,
+      "date": "2026-12-07"
+    },
+    "SOXX": {
+      "symbol": "SOXX",
+      "last": 137.6,
+      "pct_1d": -6.5852,
+      "pct_5d": 2.633,
+      "pct_20d": 4.3215,
+      "date": "2026-12-04"
+    },
+    "SMH": {
+      "symbol": "SMH",
+      "last": 440.79,
+      "pct_1d": -6.049,
+      "pct_5d": 0.1659,
+      "pct_20d": -1.55,
+      "date": "2026-12-04"
+    },
+    "XLK": {
+      "symbol": "XLK",
+      "last": 160.81,
+      "pct_1d": -3.7585,
+      "pct_5d": 0.4121,
+      "pct_20d": -0.9669,
+      "date": "2026-12-04"
+    },
+    "XLC": {
+      "symbol": "XLC",
+      "last": 108.03,
+      "pct_1d": -0.5523,
+      "pct_5d": 0.5117,
+      "pct_20d": 3.5365,
+      "date": "2026-12-04"
+    },
+    "XLF": {
+      "symbol": "XLF",
+      "last": 56.45,
+      "pct_1d": -0.265,
+      "pct_5d": -1.2421,
+      "pct_20d": -1.8261,
+      "date": "2026-12-04"
+    },
+    "XLI": {
+      "symbol": "XLI",
+      "last": 170.65,
+      "pct_1d": -0.9576,
+      "pct_5d": 3.0744,
+      "pct_20d": 5.0348,
+      "date": "2026-12-04"
+    },
+    "XLE": {
+      "symbol": "XLE",
+      "last": 62.91,
+      "pct_1d": 0.1273,
+      "pct_5d": 2.0107,
+      "pct_20d": 2.0769,
+      "date": "2026-12-04"
+    },
+    "XLY": {
+      "symbol": "XLY",
+      "last": 119.95,
+      "pct_1d": -0.679,
+      "pct_5d": -0.0167,
+      "pct_20d": 1.9636,
+      "date": "2026-12-04"
+    },
+    "XLP": {
+      "symbol": "XLP",
+      "last": 92.62,
+      "pct_1d": 1.0033,
+      "pct_5d": -0.0647,
+      "pct_20d": 1.5014,
+      "date": "2026-12-04"
+    },
+    "XLV": {
+      "symbol": "XLV",
+      "last": 185.38,
+      "pct_1d": 1.567,
+      "pct_5d": 0.6406,
+      "pct_20d": 0.2542,
+      "date": "2026-12-04"
+    },
+    "XLU": {
+      "symbol": "XLU",
+      "last": 44.41,
+      "pct_1d": -0.5375,
+      "pct_5d": 1.555,
+      "pct_20d": 2.5635,
+      "date": "2026-12-04"
+    },
+    "IWM": {
+      "symbol": "IWM",
+      "last": 275.8,
+      "pct_1d": -0.3289,
+      "pct_5d": 0.7341,
+      "pct_20d": 1.7787,
+      "date": "2026-12-04"
+    }
+  }
 }
