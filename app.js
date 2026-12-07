@@ -485,7 +485,6 @@ function renderIndustryHistory(){
  }).sort((a,b)=>b.strength-a.strength);
  el.innerHTML=marketTile('累積快照',`${snaps.length} 日`,'僅計算本機已開啟並記錄的日期')+marketTile('最新快照日期',current.date,'以台股 TOP 10 資料日為準')+marketTile('領先產業',rows[0]?.name||'—',`強度 ${rows[0]?.strength??'—'}`)+marketTile('歷史資料起點',snaps[0]?.date||'—','不回填未保存的舊排名');
 }
-async 
 const INDUSTRY_MODEL_PATH='./data/industry_strength.json';
 async function loadIndustryStrengthModel(){
  const meta=$('industryMarketMeta'),table=$('industryStrengthTable'),ranks=$('industryAdjustedRanks');
