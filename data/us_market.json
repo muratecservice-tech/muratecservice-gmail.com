@@ -3,7 +3,7 @@
   "source": "Yahoo Finance chart endpoint (unofficial/free)",
   "trade_date": "2026-12-04",
   "trade_date_basis": "Most common date among major US equity indices",
-  "updated_at": "2026-12-07T03:54:01+00:00",
+  "updated_at": "2026-12-07T12:29:37+00:00",
   "indices": [
     {
       "symbol": "^GSPC",
@@ -63,11 +63,11 @@
   "risk": [
     {
       "symbol": "^VIX",
-      "last": 21.67,
-      "pct_1d": 17.389,
-      "pct_5d": -8.9878,
-      "pct_20d": -15.4836,
-      "date": "2026-12-04",
+      "last": 22.38,
+      "pct_1d": 3.2764,
+      "pct_5d": 1.9126,
+      "pct_20d": 12.3494,
+      "date": "2026-12-07",
       "name": "VIX 波動率",
       "unit": "指數點"
     },
@@ -83,10 +83,10 @@
     },
     {
       "symbol": "DX-Y.NYB",
-      "last": 105.009,
-      "pct_1d": 0.1039,
-      "pct_5d": 0.593,
-      "pct_20d": 2.6481,
+      "last": 104.632,
+      "pct_1d": -0.2555,
+      "pct_5d": 0.2318,
+      "pct_20d": 2.2796,
       "date": "2026-12-07",
       "name": "美元指數",
       "unit": "指數點"
@@ -265,11 +265,11 @@
     },
     "^VIX": {
       "symbol": "^VIX",
-      "last": 21.67,
-      "pct_1d": 17.389,
-      "pct_5d": -8.9878,
-      "pct_20d": -15.4836,
-      "date": "2026-12-04"
+      "last": 22.38,
+      "pct_1d": 3.2764,
+      "pct_5d": 1.9126,
+      "pct_20d": 12.3494,
+      "date": "2026-12-07"
     },
     "^TNX": {
       "symbol": "^TNX",
@@ -281,10 +281,10 @@
     },
     "DX-Y.NYB": {
       "symbol": "DX-Y.NYB",
-      "last": 105.009,
-      "pct_1d": 0.1039,
-      "pct_5d": 0.593,
-      "pct_20d": 2.6481,
+      "last": 104.632,
+      "pct_1d": -0.2555,
+      "pct_5d": 0.2318,
+      "pct_20d": 2.2796,
       "date": "2026-12-07"
     },
     "SOXX": {
