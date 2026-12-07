@@ -4,10 +4,10 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#14243a"><meta name="description" content="台股 AI 智慧投資儀表板 V1.8 手機與桌面雙介面｜GitHub 雲端更新、上市股票 TOP 10">
   <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
-  <title>台股 AI 智慧投資｜V1.9.12 全球市場與產業輪動</title>
+  <title>台股 AI 智慧投資｜V1.9.13 全球資金流向與產業預警</title>
 </head>
 <body>
-<header class="topbar"><div><div class="eyebrow">PERSONAL STOCK WORKSTATION</div><h1>台股 AI 智慧投資</h1><p id="subtitle">V1.9.12 全球市場與產業輪動｜TOP 10・自選評估・個人追蹤</p></div><button id="installBtn" class="ghost hidden">安裝</button></header>
+<header class="topbar"><div><div class="eyebrow">PERSONAL STOCK WORKSTATION</div><h1>台股 AI 智慧投資</h1><p id="subtitle">V1.9.13 全球資金流向與產業預警｜TOP 10・自選評估・個人追蹤</p></div><button id="installBtn" class="ghost hidden">安裝</button></header>
 <section class="status-strip"><span id="dataStatus">本機資料庫尚未建立</span><span id="todayLabel"></span></section>
 <nav class="tabs" id="tabs">
  <button class="tab active" data-view="home">總覽</button><button class="tab" data-view="market">全市場</button><button class="tab" data-view="entry">進場決策</button><button class="tab" data-view="chart">K線工作台</button><button class="tab" data-view="watchlist">我的追蹤</button><button class="tab" data-view="backtest">三年回測</button><button class="tab" data-view="more">其他分析</button><button class="tab" data-view="global">美股／產業輪動</button><button class="tab" data-view="settings">設定</button>
@@ -70,11 +70,15 @@
  <div class="card"><h3>規則式 AI 研究報告</h3><label>股票<input id="reportSearch" list="stockOptions" placeholder="輸入股票代號"></label><button id="reportBtn">產生規則式研究報告</button><div id="reportResult" class="empty">使用技術分數、趨勢、動能、流動性及風險條件產生可解釋報告。</div></div>
 </section>
 <section class="view" id="view-global">
- <div class="page-title"><span class="pill">GLOBAL MARKET + INDUSTRY ROTATION</span><h2>美股大盤與台股產業輪動</h2><p>美股採免費 Yahoo Finance 非官方行情端點每日收盤資料；台股族群分析使用目前本機／雲端 TOP 10 與日K資料。資料日期以來源回傳為準。</p></div>
+ <div class="page-title"><span class="pill">GLOBAL CAPITAL FLOW + INDUSTRY ALERT</span><h2>全球資金流向與台股產業預警</h2><p>美股採免費 Yahoo Finance 非官方行情端點每日收盤資料；台股族群分析使用目前本機／雲端 TOP 10 與日K資料。資料日期以來源回傳為準。</p></div>
  <div class="card"><div class="section-head"><h3>美股大盤風向</h3><button class="small-btn" id="usRefreshBtn">重新載入</button></div><div id="usMarketDate" class="muted small">讀取美股資料中…</div><div id="usIndices" class="global-grid"><div class="empty">等待 GitHub Actions 更新 data/us_market.json</div></div></div>
  <div class="card"><h3>美股風險指標</h3><div id="usRisk" class="global-grid"><div class="empty">尚無風險指標資料</div></div></div>
  <div class="card"><h3>美股產業 ETF 強弱</h3><div id="usSectors" class="table-wrap"><div class="empty">尚無產業 ETF 資料</div></div></div>
+ <div class="card"><div class="section-head"><h3>美股產業輪動排名</h3><span class="muted small">依 5／20 日動能與相對 S&P 強弱</span></div><div id="usRotation" class="table-wrap"><div class="empty">載入美股 ETF 後產生輪動排名</div></div></div>
+ <div class="card"><div class="section-head"><h3>市場風險燈號</h3><span id="riskLevel" class="pill">等待資料</span></div><div id="riskDashboard" class="global-grid"><div class="empty">等待美股風險指標</div></div><div id="riskExplanation" class="muted small"></div></div>
  <div class="card"><div class="section-head"><h3>台股產業集中度與族群輪動</h3><span class="muted small">短線／波段分開觀察</span></div><p class="muted small">產業分類優先讀取股票資料內的產業欄位；若沒有，依名稱／代號關鍵字作暫定分類，無法判定者列為「未分類」。分類結果不是官方產業分類。</p><div id="twIndustrySummary" class="global-grid"><div class="empty">請先同步上市日K並產生 TOP 10 排名</div></div><div id="twIndustryTable" class="table-wrap"></div></div>
+ <div class="card"><div class="section-head"><h3>美股與台股產業連動觀察</h3><span class="muted small">關聯映射，不代表因果</span></div><div id="crossMarketLinks" class="table-wrap"><div class="empty">等待美股與台股資料</div></div></div>
+ <div class="card"><h3>台股產業資金集中度與歷史變化</h3><div id="twIndustryHistory" class="global-grid"><div class="empty">從本版部署後逐日累積</div></div></div>
  <div class="card"><h3>美台市場觀察摘要</h3><div id="globalInsight" class="empty">載入資料後顯示規則式摘要；僅呈現市場關聯觀察，不代表因果或明日漲跌預測。</div></div>
  <div class="card"><h3>資料來源與限制</h3><ul class="muted small"><li>美股：Yahoo Finance chart 非官方免費端點，可能限流、延遲或調整格式；GitHub Actions 更新失敗時保留上一份資料。</li><li>美股日線收盤資料，不是盤中即時報價；各市場交易日不同，請留意資料日期。</li><li>VIX、美元指數及美債殖利率是風險觀察指標，不是買賣訊號。</li><li>台股產業分類在缺少正式分類欄位時採關鍵字推估，請以公司正式產業分類核對。</li><li>三年產業歷史趨勢需逐日保存產業排名快照；本版先以現有歷史日K計算個股趨勢，並從本版上線日起累積每日族群快照。</li></ul></div>
 </section>

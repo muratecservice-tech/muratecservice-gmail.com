@@ -365,11 +365,11 @@ async function loadUSMarket(){
   const r=await fetch(US_MARKET_PATH+'?v='+Date.now(),{cache:'no-store'});
   if(!r.ok)throw Error('尚未取得美股行情檔');
   const d=await r.json();if(!d||!d.items)throw Error('美股資料格式不完整');
-  $('usMarketDate').textContent=`美股資料日期：${d.trade_date||'未知'}｜更新時間：${d.updated_at||'未知'}｜來源：${d.source||'Yahoo Finance'}`;
+  $('usMarketDate').textContent=`主要美股指數日期：${d.trade_date||'未知'}｜更新時間：${d.updated_at||'未知'}｜來源：${d.source||'Yahoo Finance'}；個別標的可能有不同交易日`;
   const indices=(d.indices||[]);box.innerHTML=indices.map(x=>marketTile(x.name||US_TICKER_NAMES[x.symbol]||x.symbol,x.last!==null&&x.last!==undefined?fmt(x.last,2):'—',`1日 ${pctText(x.pct_1d)}｜5日 ${pctText(x.pct_5d)}｜20日 ${pctText(x.pct_20d)}`,pctClass(x.pct_1d))).join('')||'<div class="empty">美股指數資料暫缺</div>';
   const risk=d.risk||[];$('usRisk').innerHTML=risk.map(x=>marketTile(x.name||x.symbol,x.last!==null&&x.last!==undefined?fmt(x.last,2):'—',`日變動 ${pctText(x.pct_1d)}${x.unit?'｜'+x.unit:''}`,pctClass(x.pct_1d))).join('')||'<div class="empty">風險指標暫缺</div>';
   const sectors=d.sectors||[];$('usSectors').innerHTML=sectors.length?`<table class="global-table"><thead><tr><th>產業 ETF</th><th>收盤</th><th>1日</th><th>5日</th><th>20日</th><th>相對 S&P</th></tr></thead><tbody>${sectors.map(x=>`<tr><td><b>${escapeHtml(x.name||x.symbol)}</b><div class="global-note">${escapeHtml(x.symbol)}</div></td><td>${fmt(x.last,2)}</td><td class="${pctClass(x.pct_1d)}">${pctText(x.pct_1d)}</td><td class="${pctClass(x.pct_5d)}">${pctText(x.pct_5d)}</td><td class="${pctClass(x.pct_20d)}">${pctText(x.pct_20d)}</td><td class="${pctClass(x.relative_sp500)}">${pctText(x.relative_sp500)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">產業 ETF 資料暫缺</div>';
-  renderGlobalInsight(d);
+  renderGlobalInsight(d);renderUSRotation(d);renderRiskDashboard(d);crossMarketMap(d);
  }catch(e){$('usMarketDate').textContent=e.message+'；請等待 GitHub Actions 首次更新。';box.innerHTML='<div class="empty">目前沒有美股行情快照。台股產業分析仍可獨立使用。</div>';$('usRisk').innerHTML='';$('usSectors').innerHTML='';renderGlobalInsight(null)}
 }
 function inferIndustry(x){
@@ -427,7 +427,65 @@ function renderGlobalInsight(d){
  lines.push('以上為同期間市場表現並列，僅供觀察風險偏好與產業連動，不構成因果判斷。');
  el.innerHTML=lines.map(x=>`<p>${escapeHtml(x)}</p>`).join('');
 }
-function renderGlobalDashboard(){renderTWIndustry();loadUSMarket()}
+
+// V1.9.13 Global rotation, risk regime and cross-market mapping.
+function renderUSRotation(d){
+ const el=$('usRotation');if(!el)return;
+ const rows=(d?.sectors||[]).map(x=>{
+  const score=(Number(x.pct_5d)||0)*0.35+(Number(x.pct_20d)||0)*0.35+(Number(x.relative_sp500)||0)*0.30;
+  return {...x,rotationScore:score,rotationState:score>=2?'領先':score<=-2?'落後':'中性'};
+ }).sort((a,b)=>b.rotationScore-a.rotationScore);
+ el.innerHTML=rows.length?`<table class="global-table"><thead><tr><th>排名</th><th>產業 ETF</th><th>5日</th><th>20日</th><th>相對 S&P</th><th>輪動分數</th><th>狀態</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td><b>${escapeHtml(x.name||x.symbol)}</b><div class="global-note">${escapeHtml(x.symbol)}</div></td><td class="${pctClass(x.pct_5d)}">${pctText(x.pct_5d)}</td><td class="${pctClass(x.pct_20d)}">${pctText(x.pct_20d)}</td><td class="${pctClass(x.relative_sp500)}">${pctText(x.relative_sp500)}</td><td>${fmt(x.rotationScore,2)}</td><td>${x.rotationState}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">美股 ETF 資料暫缺</div>';
+}
+function renderRiskDashboard(d){
+ const el=$('riskDashboard');if(!el)return;
+ const find=s=>(d?.risk||[]).find(x=>x.symbol===s);
+ const vix=find('^VIX'),tnx=find('^TNX'),dxy=find('DX-Y.NYB');
+ const sp=(d?.indices||[]).find(x=>x.symbol==='^GSPC'),ndx=(d?.indices||[]).find(x=>x.symbol==='^NDX'),sox=(d?.indices||[]).find(x=>x.symbol==='^SOX');
+ let score=0,notes=[];
+ if(vix?.last>=30){score+=3;notes.push('VIX 高於 30，波動風險偏高')}else if(vix?.last>=22){score+=2;notes.push('VIX 高於 22，波動風險升溫')}else if(vix?.last>=18){score+=1;notes.push('VIX 位於 18–22，留意波動')}
+ if(sp?.pct_1d<=-1.5){score+=2;notes.push('S&P 500 單日跌幅較大')}else if(sp?.pct_1d<0){score+=1;notes.push('S&P 500 單日收跌')}
+ if(ndx?.pct_5d< -2){score+=1;notes.push('NASDAQ 100 近 5 日偏弱')}
+ if(sox?.pct_5d< -3){score+=1;notes.push('費城半導體近 5 日明顯偏弱')}
+ if(tnx?.pct_1d>2){score+=1;notes.push('10 年期殖利率單日上升較快')}
+ const level=score>=5?'高風險':score>=3?'風險升溫':score>=1?'中性偏謹慎':'相對平穩';
+ const cls=score>=5?'global-down':score>=3?'global-down':score>=1?'global-neutral':'global-up';
+ $('riskLevel').textContent=level;$('riskLevel').className='pill '+(score>=3?'tag red':score>=1?'tag gold':'tag green');
+ el.innerHTML=marketTile('風險分數',`${score}/8`,'規則式觀察分數',cls)+marketTile('VIX',vix?fmt(vix.last,2):'—',vix?`日變動 ${pctText(vix.pct_1d)}`:'資料不足',pctClass(vix?.pct_1d))+marketTile('S&P 500',sp?pctText(sp.pct_1d):'—','單日變化',pctClass(sp?.pct_1d))+marketTile('NASDAQ 100',ndx?pctText(ndx.pct_5d):'—','近 5 日變化',pctClass(ndx?.pct_5d))+marketTile('費城半導體',sox?pctText(sox.pct_5d):'—','近 5 日變化',pctClass(sox?.pct_5d))+marketTile('10年期殖利率',tnx?fmt(tnx.last,2)+'%':'—',tnx?`日變動 ${pctText(tnx.pct_1d)}`:'資料不足',pctClass(tnx?.pct_1d));
+ $('riskExplanation').textContent=(notes.length?notes.join('；'):'目前規則未偵測到明顯風險升高')+'。此燈號是市場觀察工具，不是預測或交易指令。';
+}
+function crossMarketMap(d){
+ const el=$('crossMarketLinks');if(!el)return;
+ const sectors=d?.sectors||[], tops=currentTopRows();
+ const mapping=[
+  {us:['SOXX','SMH'],tw:['半導體'],label:'半導體／封測／IC 設計'},
+  {us:['XLK'],tw:['電子零組件／PCB','電腦／AI伺服器','半導體'],label:'科技硬體／PCB／AI'},
+  {us:['XLI'],tw:['電腦／AI伺服器'],label:'工業／自動化設備'},
+  {us:['XLC'],tw:['通信網路'],label:'通訊網路'},
+  {us:['XLF'],tw:['金融保險'],label:'金融保險'},
+  {us:['XLE'],tw:['化學／材料'],label:'能源／材料（間接觀察）'}
+ ];
+ const groups=new Map();for(const x of tops){const k=inferIndustry(x);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)}
+ el.innerHTML=`<table class="global-table"><thead><tr><th>觀察主題</th><th>美股代理 ETF</th><th>美股 5日／20日</th><th>台股 TOP10</th><th>觀察</th></tr></thead><tbody>${mapping.map(m=>{
+  const etfs=m.us.map(s=>sectors.find(x=>x.symbol===s)).filter(Boolean),tw=m.tw.flatMap(k=>groups.get(k)||[]);
+  const avg=a=>a.length?a.reduce((v,x)=>v+(Number(x.pct_5d)||0),0)/a.length:null;
+  const av20=a=>a.length?a.reduce((v,x)=>v+(Number(x.pct_20d)||0),0)/a.length:null;
+  const a5=avg(etfs),a20=av20(etfs),state=etfs.length&&tw.length?(a5>0?'美股代理 ETF 偏強，台股族群有入榜':'美股代理 ETF 偏弱，台股仍有入榜'):etfs.length?(a5>0?'美股代理 ETF 偏強':'美股代理 ETF 偏弱'):'資料不足';
+  return `<tr><td><b>${m.label}</b></td><td>${m.us.join('／')}</td><td>${pctText(a5)}／${pctText(a20)}</td><td>${tw.length?tw.map(x=>escapeHtml(x.stock_name||x.stock_id)).join('、'):'目前未進 TOP 10'}</td><td>${state}</td></tr>`;
+ }).join('')}</tbody></table><p class="global-note">映射僅用於觀察可能相關的產業方向；ETF 成分與台股分類並非一對一，不能視為因果或預測。</p>`;
+}
+function renderIndustryHistory(){
+ const el=$('twIndustryHistory');if(!el)return;
+ let snaps=[];try{snaps=JSON.parse(localStorage.getItem(INDUSTRY_SNAPSHOT_KEY)||'[]')}catch(e){}
+ const current=snaps.at(-1),previous=snaps.at(-2);
+ if(!current){el.innerHTML='<div class="empty">尚未累積產業排名快照；請在每日行情更新後開啟本頁。</div>';return}
+ const rows=(current.groups||[]).map(g=>{
+  const p=(previous?.groups||[]).find(x=>x.name===g.name);
+  return {...g,delta:p?g.strength-p.strength:null};
+ }).sort((a,b)=>b.strength-a.strength);
+ el.innerHTML=marketTile('累積快照',`${snaps.length} 日`,'僅計算本機已開啟並記錄的日期')+marketTile('最新快照日期',current.date,'以台股 TOP 10 資料日為準')+marketTile('領先產業',rows[0]?.name||'—',`強度 ${rows[0]?.strength??'—'}`)+marketTile('歷史資料起點',snaps[0]?.date||'—','不回填未保存的舊排名');
+}
+async function renderGlobalDashboard(){renderTWIndustry();renderIndustryHistory();await loadUSMarket()}
 function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'});if(view==='global'){renderGlobalDashboard()}if(view==='chart'){requestAnimationFrame(()=>{const requested=String(window.__chartRequestedStockId||'');const sel=$('chartStockSelect');if(requested&&sel&&[...sel.options].some(o=>o.value===requested))sel.value=requested;const sid=requested||(sel?.value||'');if(sid)drawChart(sid)})}}
 
 if($('addWatchBtn'))$('addWatchBtn').onclick=addWatchStock;

@@ -58,9 +58,18 @@ def main():
         sectors.append(x)
     if not indices and not risk and not sectors:
         raise RuntimeError("All Yahoo Finance requests failed; keep previous snapshot")
-    dates=[x["date"] for x in items.values() if x.get("date")]
+    # The dashboard's headline date follows the most common date among major
+    # US equity indices, not a newer timestamp from DXY or another non-equity
+    # instrument. Each ticker keeps its own date in items/section records.
+    index_dates=[items[s]["date"] for s,_ in INDICES if s in items and items[s].get("date")]
+    if index_dates:
+        counts={d:index_dates.count(d) for d in set(index_dates)}
+        primary_trade_date=sorted(counts, key=lambda d:(counts[d],d))[-1]
+    else:
+        primary_trade_date=None
     payload={"status":"partial" if len(items)<len(INDICES)+len(RISK)+len(SECTORS) else "ready",
-             "source":"Yahoo Finance chart endpoint (unofficial/free)","trade_date":max(dates) if dates else None,
+             "source":"Yahoo Finance chart endpoint (unofficial/free)","trade_date":primary_trade_date,
+             "trade_date_basis":"Most common date among major US equity indices",
              "updated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
              "indices":indices,"risk":risk,"sectors":sectors,"items":items}
     OUT.parent.mkdir(parents=True,exist_ok=True)

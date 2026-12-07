@@ -119,3 +119,10 @@ canvas.indicator-canvas{display:block!important;width:100%!important;height:148p
 .global-bar>i{display:block;height:100%;background:var(--blue);border-radius:9px}
 .global-note{font-size:11px;color:var(--muted)}
 @media(max-width:600px){.global-table{font-size:11px}.global-table th,.global-table td{padding:7px 5px}.global-tile .gt-value{font-size:18px}}
+
+/* V1.9.13 risk and rotation presentation */
+#riskLevel{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;font-weight:700}
+#riskDashboard .global-tile:first-child{border-width:2px}
+#usRotation .global-table td:last-child{font-weight:700}
+#crossMarketLinks .global-table td{white-space:normal;min-width:100px}
+#twIndustryHistory .global-tile{min-height:86px}
