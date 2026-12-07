@@ -1,7 +1,15 @@
 {
-  "version": "1.6.6",
-  "source": "TWSE OpenAPI STOCK_DAY_ALL",
-  "trade_date": "2026-12-03",
-  "updated_at": "2026-12-04T08:12:55.704259+00:00",
-  "count": 1101
+  "version": "1.9.11",
+  "source": "TWSE OpenAPI STOCK_DAY_ALL + TWSE RWD MI_INDEX (same-date verified)",
+  "trade_date": "2026-12-04",
+  "updated_at": "2026-12-07T01:26:35.462746+00:00",
+  "count": 1099,
+  "validation": {
+    "mode": "same_date_cross_check",
+    "primary_date": "2026-12-04",
+    "secondary_date": "2026-12-04",
+    "overlap_stocks": 1099,
+    "ohlc_match_rate": 1.0,
+    "verified": true
+  }
 }
