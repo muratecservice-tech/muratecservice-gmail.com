@@ -351,7 +351,84 @@ async function syncWatchToCloudIfReady(){try{const c=supaCfg(),token=await supaT
 async function pullWatchFromCloud(){const q=await supaRequest('/rest/v1/personal_watchlist?select=stock_id,stock_name,category,note,updated_at&order=updated_at.desc');const remote=Array.isArray(q)?q:[];const local=await readWatchLocal(),map=new Map(local.map(x=>[x.stock_id,x]));remote.forEach(x=>{const old=map.get(x.stock_id);if(!old||String(x.updated_at||'')>=String(old.updated_at||''))map.set(x.stock_id,x)});await writeWatchLocal([...map.values()]);$('watchSyncStatus').textContent=`雲端同步完成：${remote.length} 檔雲端追蹤股票。`}
 async function setupSupaUi(){const c=supaCfg();if($('supabaseUrlInput'))$('supabaseUrlInput').value=c.url;if($('supabaseAnonInput'))$('supabaseAnonInput').value=c.key;await renderWatchlist();const t=await supaToken();if($('supabaseMsg'))$('supabaseMsg').textContent=t?'已有雲端登入憑證；可執行同步。':'尚未登入雲端帳號。'}
 
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'});if(view==='chart'){requestAnimationFrame(()=>{const requested=String(window.__chartRequestedStockId||'');const sel=$('chartStockSelect');if(requested&&sel&&[...sel.options].some(o=>o.value===requested))sel.value=requested;const sid=requested||(sel?.value||'');if(sid)drawChart(sid)})}}
+
+// V1.9.12: Global market and Taiwan industry rotation. Existing stock scoring is untouched.
+const US_MARKET_PATH='./data/us_market.json';
+const INDUSTRY_SNAPSHOT_KEY='twstock_industry_daily_snapshots_v1912';
+const US_TICKER_NAMES={'^GSPC':'S&P 500','^IXIC':'NASDAQ 綜合','^DJI':'道瓊工業','^NDX':'NASDAQ 100','^RUT':'Russell 2000','^SOX':'費城半導體','^VIX':'VIX 波動率','^TNX':'美國10年債殖利率','DX-Y.NYB':'美元指數'};
+function pctClass(v){return Number(v)>0?'global-up':Number(v)<0?'global-down':'global-neutral'}
+function pctText(v){return v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?`${Number(v)>0?'+':''}${Number(v).toFixed(2)}%`:'—'}
+function marketTile(name,value,sub='',cls='global-neutral'){return `<div class="global-tile"><div class="gt-name">${escapeHtml(name)}</div><div class="gt-value ${cls}">${value}</div><div class="gt-sub">${escapeHtml(sub)}</div></div>`}
+async function loadUSMarket(){
+ const box=$('usIndices');if(!box)return;
+ try{
+  const r=await fetch(US_MARKET_PATH+'?v='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw Error('尚未取得美股行情檔');
+  const d=await r.json();if(!d||!d.items)throw Error('美股資料格式不完整');
+  $('usMarketDate').textContent=`美股資料日期：${d.trade_date||'未知'}｜更新時間：${d.updated_at||'未知'}｜來源：${d.source||'Yahoo Finance'}`;
+  const indices=(d.indices||[]);box.innerHTML=indices.map(x=>marketTile(x.name||US_TICKER_NAMES[x.symbol]||x.symbol,x.last!==null&&x.last!==undefined?fmt(x.last,2):'—',`1日 ${pctText(x.pct_1d)}｜5日 ${pctText(x.pct_5d)}｜20日 ${pctText(x.pct_20d)}`,pctClass(x.pct_1d))).join('')||'<div class="empty">美股指數資料暫缺</div>';
+  const risk=d.risk||[];$('usRisk').innerHTML=risk.map(x=>marketTile(x.name||x.symbol,x.last!==null&&x.last!==undefined?fmt(x.last,2):'—',`日變動 ${pctText(x.pct_1d)}${x.unit?'｜'+x.unit:''}`,pctClass(x.pct_1d))).join('')||'<div class="empty">風險指標暫缺</div>';
+  const sectors=d.sectors||[];$('usSectors').innerHTML=sectors.length?`<table class="global-table"><thead><tr><th>產業 ETF</th><th>收盤</th><th>1日</th><th>5日</th><th>20日</th><th>相對 S&P</th></tr></thead><tbody>${sectors.map(x=>`<tr><td><b>${escapeHtml(x.name||x.symbol)}</b><div class="global-note">${escapeHtml(x.symbol)}</div></td><td>${fmt(x.last,2)}</td><td class="${pctClass(x.pct_1d)}">${pctText(x.pct_1d)}</td><td class="${pctClass(x.pct_5d)}">${pctText(x.pct_5d)}</td><td class="${pctClass(x.pct_20d)}">${pctText(x.pct_20d)}</td><td class="${pctClass(x.relative_sp500)}">${pctText(x.relative_sp500)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">產業 ETF 資料暫缺</div>';
+  renderGlobalInsight(d);
+ }catch(e){$('usMarketDate').textContent=e.message+'；請等待 GitHub Actions 首次更新。';box.innerHTML='<div class="empty">目前沒有美股行情快照。台股產業分析仍可獨立使用。</div>';$('usRisk').innerHTML='';$('usSectors').innerHTML='';renderGlobalInsight(null)}
+}
+function inferIndustry(x){
+ const explicit=x.industry||x.industry_name||x.industry_category||x.sector||'';
+ if(explicit)return String(explicit);
+ const s=String(x.stock_name||'')+' '+String(x.stock_id||'');
+ const rules=[
+  ['半導體','半導體|晶圓|IC設計|封測|記憶體|2330|2303|2454|3034|3711|2408|2344|6770|3661|3443|5269|6488'],
+  ['電子零組件／PCB','PCB|載板|銅箔|CCL|連接器|被動元件|台光電|台燿|聯茂|2383|6274|6213|6672|2327|3037|8046'],
+  ['電腦／AI伺服器','伺服器|電腦|散熱|機殼|廣達|緯創|英業達|鴻海|奇鋐|雙鴻|2382|3231|2356|2317|3017|3324'],
+  ['光電／面板','面板|光電|顯示器|友達|群創|2409|3481'],
+  ['通信網路','通信|網通|光通訊|交換器|智邦|2345|5388'],
+  ['金融保險','金融|銀行|金控|證券|保險|2881|2882|2886|2891|2892'],
+  ['航運／運輸','航運|貨櫃|航空|長榮|陽明|萬海|2603|2609|2615|2618'],
+  ['鋼鐵／金屬','鋼鐵|金屬|中鋼|大成鋼|2002|2027'],
+  ['化學／材料','化學|材料|塑膠|台塑|南亞|台化|1301|1303|1326'],
+  ['生技醫療','生技|醫療|藥品|保健|']
+ ];
+ for(const [name,pattern] of rules)if(new RegExp(pattern,'i').test(s))return name;
+ return '未分類';
+}
+function renderTWIndustry(){
+ const rows=currentTopRows();const host=$('twIndustrySummary');if(!host)return;
+ if(!rows.length){host.innerHTML='<div class="empty">請先同步上市日K並產生 TOP 10 排名</div>';$('twIndustryTable').innerHTML='';return}
+ const groups=new Map();
+ for(const x of rows){const ind=inferIndustry(x);if(!groups.has(ind))groups.set(ind,{name:ind,stocks:[],short:[],swing:[],volume:[],ret20:[]});const g=groups.get(ind);g.stocks.push(x);g.short.push(Number(x.short_score)||0);g.swing.push(Number(x.swing_score)||0);g.volume.push(Number(x.volume_ratio)||0);g.ret20.push(Number(x.ret20)||0)}
+ const out=[...groups.values()].map(g=>{
+  const avg=a=>a.reduce((s,v)=>s+v,0)/Math.max(1,a.length);
+  const count=g.stocks.length, breadth=g.stocks.filter(x=>Number(x.change_pct)>0).length/ count;
+  const topScore=count/10*25, volScore=Math.min(25,Math.max(0,(avg(g.volume)-0.7)*18)), breadthScore=breadth*20, trendScore=avg(g.swing)/100*15;
+  let prior=[];try{prior=JSON.parse(localStorage.getItem(INDUSTRY_SNAPSHOT_KEY)||'[]')}catch(e){}
+  let streak=1;for(let i=prior.length-1;i>=0;i--){const found=(prior[i].groups||[]).some(z=>z.name===g.name);if(!found)break;streak++}
+  const streakScore=Math.min(15,streak/5*15), strength=Math.round(topScore+volScore+breadthScore+streakScore+trendScore);
+  return {...g,count,breadth,streak,avgShort:avg(g.short),avgSwing:avg(g.swing),avgVol:avg(g.volume),avgRet20:avg(g.ret20),strength,status:strength>=80?'強勢':strength>=65?'升溫':strength>=50?'中性':strength>=35?'轉弱':'偏弱'};
+ }).sort((a,b)=>b.strength-a.strength);
+ const leaders=out[0], total=rows.length;
+ host.innerHTML=marketTile('TOP 10 產業數',`${out.length} 個`,'依 TOP 10 股票分類')+marketTile('最大產業集中度',`${Math.round((leaders?.count||0)/total*100)}%`,`${leaders?.name||'—'}｜${leaders?.count||0} 檔`)+marketTile('短線平均分數',fmt(rows.reduce((s,x)=>s+(Number(x.short_score)||0),0)/total,1),'原始短線評分')+marketTile('波段平均分數',fmt(rows.reduce((s,x)=>s+(Number(x.swing_score)||0),0)/total,1),'原始波段評分');
+ $('twIndustryTable').innerHTML=`<table class="global-table"><thead><tr><th>產業</th><th>TOP10檔數</th><th>短線均分</th><th>波段均分</th><th>均量比</th><th>連續出現</th><th>20日均漲幅</th><th>強度</th><th>狀態</th></tr></thead><tbody>${out.map(g=>`<tr><td><b>${escapeHtml(g.name)}</b><div class="global-note">${g.stocks.map(x=>escapeHtml(x.stock_name||x.stock_id)).join('、')}</div></td><td>${g.count}/10</td><td>${fmt(g.avgShort,1)}</td><td>${fmt(g.avgSwing,1)}</td><td>${fmt(g.avgVol,2)}x</td><td>${g.streak} 次</td><td class="${pctClass(g.avgRet20)}">${pctText(g.avgRet20)}</td><td><b>${g.strength}</b><div class="global-bar"><i style="width:${g.strength}%"></i></div></td><td>${g.status}</td></tr>`).join('')}</tbody></table>`;
+ saveIndustrySnapshot(out,rows);
+}
+function saveIndustrySnapshot(groups,rows){
+ try{const all=JSON.parse(localStorage.getItem(INDUSTRY_SNAPSHOT_KEY)||'[]');const date=rows[0]?.date||new Date().toISOString().slice(0,10);if(!all.some(x=>x.date===date)){all.push({date,groups:groups.map(g=>({name:g.name,strength:g.strength,count:g.count,avgShort:g.avgShort,avgSwing:g.avgSwing,avgVol:g.avgVol}))});localStorage.setItem(INDUSTRY_SNAPSHOT_KEY,JSON.stringify(all.slice(-1100)))} }catch(e){}
+}
+function renderGlobalInsight(d){
+ const el=$('globalInsight');if(!el)return;
+ const tops=currentTopRows();const topIndustry=tops.length?inferIndustry(tops[0]):'尚無台股排名';
+ if(!d){el.textContent=`目前美股資料尚未載入。台股 TOP 10 首位產業：${topIndustry}。美股與台股資料尚不足以進行跨市場比較。`;return}
+ const sp=(d.indices||[]).find(x=>x.symbol==='^GSPC'),sox=(d.indices||[]).find(x=>x.symbol==='^SOX'),ndx=(d.indices||[]).find(x=>x.symbol==='^NDX');
+ const risk=(d.risk||[]).find(x=>x.symbol==='^VIX');
+ const lines=[`台股 TOP 10 首位產業：${topIndustry}。`];
+ if(sp)lines.push(`S&P 500 近一日 ${pctText(sp.pct_1d)}、近20日 ${pctText(sp.pct_20d)}。`);
+ if(sox)lines.push(`費城半導體近一日 ${pctText(sox.pct_1d)}、近20日 ${pctText(sox.pct_20d)}。`);
+ if(ndx)lines.push(`NASDAQ 100 近一日 ${pctText(ndx.pct_1d)}、近20日 ${pctText(ndx.pct_20d)}。`);
+ if(risk)lines.push(`VIX ${fmt(risk.last,2)}（日變動 ${pctText(risk.pct_1d)}）。`);
+ lines.push('以上為同期間市場表現並列，僅供觀察風險偏好與產業連動，不構成因果判斷。');
+ el.innerHTML=lines.map(x=>`<p>${escapeHtml(x)}</p>`).join('');
+}
+function renderGlobalDashboard(){renderTWIndustry();loadUSMarket()}
+function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'});if(view==='global'){renderGlobalDashboard()}if(view==='chart'){requestAnimationFrame(()=>{const requested=String(window.__chartRequestedStockId||'');const sel=$('chartStockSelect');if(requested&&sel&&[...sel.options].some(o=>o.value===requested))sel.value=requested;const sid=requested||(sel?.value||'');if(sid)drawChart(sid)})}}
 
 if($('addWatchBtn'))$('addWatchBtn').onclick=addWatchStock;
 if($('customEvaluateBtn'))$('customEvaluateBtn').onclick=()=>evaluateCustomStock($('customStockInput').value);
@@ -367,3 +444,5 @@ $('importCsvBtn').onclick=async()=>{const f=$('csvFile').files[0];if(!f){toast('
 $('exportBackupBtn').onclick=async()=>{const obj={version:'1.6.5',exported_at:new Date().toISOString(),stores:{}};for(const s of STORES)obj.stores[s]=await getAll(s);download(new Blob([JSON.stringify(obj)],{type:'application/json'}),'tw_stock_ai_v165_phone_backup.json')};$('importBackupBtn').onclick=async()=>{const f=$('backupFile').files[0];if(!f)return toast('請先選擇備份檔');try{const o=JSON.parse(await f.text());for(const s of STORES)if(o.stores?.[s])await bulkPut(s,o.stores[s]);await refreshUI();toast('備份還原完成')}catch(e){toast('備份檔格式錯誤：'+e.message)}};$('exportCsvBtn').onclick=async()=>csvOut(await getAll('prices'),'tw_stock_ai_all_prices.csv');$('clearDataBtn').onclick=async()=>{if(!confirm('確定清除本機所有股票資料、Token、掃描及回測紀錄？請先匯出備份。'))return;for(const s of STORES)await delAll(s);await refreshUI();toast('本機資料已清除')};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').classList.remove('hidden')});$('installBtn').onclick=async()=>{if(installPrompt){installPrompt.prompt();installPrompt=null}};
 (async()=>{await openDB();await setupSupaUi();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);const t=await getToken();if(t&&$('finmindToken'))$('finmindToken').value=t;await refreshUI();await loadMarketStatus();$('rankTable').innerHTML='<div class="empty">正在載入 GitHub 共用排名…</div>';await syncCloudRanking({silent:true});startCloudAutoSync();setInterval(()=>{const view=$('view-market');if(view&&view.classList.contains('active')&&isTaiwanTradingSession()){const rows=rankingRows(rankMode);refreshRankLiveQuotes(rows,rankMode)}},60000);})();
+
+if($('usRefreshBtn'))$('usRefreshBtn').onclick=loadUSMarket;

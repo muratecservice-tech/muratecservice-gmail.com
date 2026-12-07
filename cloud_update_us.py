@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Fetch free daily US market snapshots from Yahoo Finance chart endpoint.
+This endpoint is unofficial and may throttle or change without notice.
+"""
+import json, time
+from datetime import datetime, timezone
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+from pathlib import Path
+
+OUT=Path("data/us_market.json")
+INDICES=[
+ ("^GSPC","S&P 500"),("^IXIC","NASDAQ 綜合"),("^DJI","道瓊工業"),
+ ("^NDX","NASDAQ 100"),("^RUT","Russell 2000"),("^SOX","費城半導體")
+]
+RISK=[("^VIX","VIX 波動率","指數點"),("^TNX","美國10年債殖利率","%"),("DX-Y.NYB","美元指數","指數點")]
+SECTORS=[
+ ("SOXX","半導體 ETF"),("SMH","半導體 ETF"),("XLK","科技"),("XLC","通訊服務"),
+ ("XLF","金融"),("XLI","工業"),("XLE","能源"),("XLY","非必需消費"),
+ ("XLP","必需消費"),("XLV","醫療保健"),("XLU","公用事業"),("IWM","羅素2000小型股")
+]
+def fetch(symbol):
+    url=f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(symbol,safe='')}?range=3mo&interval=1d&events=history"
+    req=Request(url,headers={"User-Agent":"Mozilla/5.0 (compatible; StockDashboard/1.9.12)","Accept":"application/json"})
+    last=None
+    for attempt in range(3):
+        try:
+            with urlopen(req,timeout=18) as r: data=json.loads(r.read().decode("utf-8"))
+            result=data["chart"]["result"][0]
+            q=result["indicators"]["quote"][0]
+            closes=[float(x) if x is not None else None for x in q.get("close",[])]
+            pairs=[(ts,c) for ts,c in zip(result["timestamp"],closes) if c is not None]
+            if not pairs: raise ValueError("no close data")
+            values=[x[1] for x in pairs]
+            last=values[-1]
+            def ret(n):
+                return (last/values[-(n+1)]-1)*100 if len(values)>n and values[-(n+1)] else None
+            date=datetime.fromtimestamp(pairs[-1][0],timezone.utc).strftime("%Y-%m-%d")
+            return {"symbol":symbol,"last":round(last,4),"pct_1d":round(ret(1),4) if ret(1) is not None else None,
+                    "pct_5d":round(ret(5),4) if ret(5) is not None else None,
+                    "pct_20d":round(ret(20),4) if ret(20) is not None else None,"date":date}
+        except Exception as e:
+            last=e; time.sleep(2*(attempt+1))
+    raise RuntimeError(f"{symbol}: {last}")
+def main():
+    items={}
+    for symbol,name in INDICES+[(x[0],x[1]) for x in RISK]+SECTORS:
+        try: items[symbol]=fetch(symbol); print("OK",symbol,items[symbol]["date"])
+        except Exception as e: print("WARN",e)
+    indices=[dict(items[s],name=n) for s,n in INDICES if s in items]
+    risk=[dict(items[s],name=n,unit=u) for s,n,u in RISK if s in items]
+    sp=items.get("^GSPC",{}).get("pct_20d")
+    sectors=[]
+    for s,n in SECTORS:
+        if s not in items: continue
+        x=dict(items[s],name=n)
+        x["relative_sp500"]=round(x["pct_20d"]-sp,4) if sp is not None and x.get("pct_20d") is not None else None
+        sectors.append(x)
+    if not indices and not risk and not sectors:
+        raise RuntimeError("All Yahoo Finance requests failed; keep previous snapshot")
+    dates=[x["date"] for x in items.values() if x.get("date")]
+    payload={"status":"partial" if len(items)<len(INDICES)+len(RISK)+len(SECTORS) else "ready",
+             "source":"Yahoo Finance chart endpoint (unofficial/free)","trade_date":max(dates) if dates else None,
+             "updated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
+             "indices":indices,"risk":risk,"sectors":sectors,"items":items}
+    OUT.parent.mkdir(parents=True,exist_ok=True)
+    tmp=OUT.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding="utf-8")
+    tmp.replace(OUT)
+    print("Published",OUT,"date",payload["trade_date"],"items",len(items))
+if __name__=="__main__": main()
