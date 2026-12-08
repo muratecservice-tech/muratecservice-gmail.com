@@ -365,7 +365,8 @@ async function loadUSMarket(){
   const r=await fetch(US_MARKET_PATH+'?v='+Date.now(),{cache:'no-store'});
   if(!r.ok)throw Error('尚未取得美股行情檔');
   const d=await r.json();if(!d||!d.items)throw Error('美股資料格式不完整');
-  $('usMarketDate').textContent=`主要美股指數日期：${d.trade_date||'未知'}｜更新時間：${d.updated_at||'未知'}｜來源：${d.source||'Yahoo Finance'}；個別標的可能有不同交易日`;
+  const fresh=d.freshness||{};
+  $('usMarketDate').textContent=`主要美股指數日期：${d.trade_date||'未知'}｜資料新鮮度：${fresh.label||'未判定'}｜核心指數日期一致：${fresh.core_index_date_agreement||'未知'}｜更新時間：${d.updated_at||'未知'}｜來源：${d.source||'Yahoo Finance'}；個別標的可能有不同交易日`;
   const indices=(d.indices||[]);box.innerHTML=indices.map(x=>marketTile(x.name||US_TICKER_NAMES[x.symbol]||x.symbol,x.last!==null&&x.last!==undefined?fmt(x.last,2):'—',`1日 ${pctText(x.pct_1d)}｜5日 ${pctText(x.pct_5d)}｜20日 ${pctText(x.pct_20d)}`,pctClass(x.pct_1d))).join('')||'<div class="empty">美股指數資料暫缺</div>';
   const risk=d.risk||[];$('usRisk').innerHTML=risk.map(x=>marketTile(x.name||x.symbol,x.last!==null&&x.last!==undefined?fmt(x.last,2):'—',`日變動 ${pctText(x.pct_1d)}${x.unit?'｜'+x.unit:''}`,pctClass(x.pct_1d))).join('')||'<div class="empty">風險指標暫缺</div>';
   const sectors=d.sectors||[];$('usSectors').innerHTML=sectors.length?`<table class="global-table"><thead><tr><th>產業 ETF</th><th>收盤</th><th>1日</th><th>5日</th><th>20日</th><th>相對 S&P</th></tr></thead><tbody>${sectors.map(x=>`<tr><td><b>${escapeHtml(x.name||x.symbol)}</b><div class="global-note">${escapeHtml(x.symbol)}</div></td><td>${fmt(x.last,2)}</td><td class="${pctClass(x.pct_1d)}">${pctText(x.pct_1d)}</td><td class="${pctClass(x.pct_5d)}">${pctText(x.pct_5d)}</td><td class="${pctClass(x.pct_20d)}">${pctText(x.pct_20d)}</td><td class="${pctClass(x.relative_sp500)}">${pctText(x.relative_sp500)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">產業 ETF 資料暫缺</div>';

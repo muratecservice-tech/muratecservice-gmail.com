@@ -40,3 +40,14 @@
 - 「美股／產業輪動」顯示資料品質、官方產業分類覆蓋率及三年產業歷史比較。
 - 「三年回測」保留既有自選股票策略回測，並增加三年產業歷史比較。
 - 原始 TOP 10、短線／波段原始分數應與 V1.9.14.1 相同（同一資料日及相同本機資料前提）。
+
+
+## V1.9.15.2 — US market refresh and freshness fix
+- Rescheduled US daily snapshot to 22:30 UTC Tuesday–Saturday (06:30 Taiwan time Wednesday–Sunday), after the US cash-market close in both standard and daylight time.
+- Added core-index date-consistency and output validation to the US workflow.
+- Added `freshness` metadata to `data/us_market.json` (calendar age, label, and core-index date agreement).
+- Prevents an older Yahoo response from overwriting a newer published US snapshot.
+- The UI now displays data freshness and core-index date agreement beside the US market date.
+- Updated visible app version, app.js query version, and service-worker cache key to refresh Android PWA assets.
+- Existing TWSE scorer, three-year history, local IndexedDB and watchlist data are unchanged.
+- Yahoo Finance remains an unofficial free endpoint; market holidays and endpoint delays can still make the newest available close older than one calendar day.

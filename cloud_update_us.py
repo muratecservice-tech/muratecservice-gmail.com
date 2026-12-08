@@ -3,7 +3,7 @@
 This endpoint is unofficial and may throttle or change without notice.
 """
 import json, time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 from pathlib import Path
@@ -67,10 +67,28 @@ def main():
         primary_trade_date=sorted(counts, key=lambda d:(counts[d],d))[-1]
     else:
         primary_trade_date=None
-    payload={"status":"partial" if len(items)<len(INDICES)+len(RISK)+len(SECTORS) else "ready",
+    # Never replace a newer published US close with a delayed/older Yahoo response.
+    previous=None
+    if OUT.exists():
+        try: previous=json.loads(OUT.read_text(encoding="utf-8"))
+        except Exception: previous=None
+    previous_date=(previous or {}).get("trade_date")
+    if previous_date and primary_trade_date and primary_trade_date < previous_date:
+        print(f"WARNING: fetched US date {primary_trade_date} is older than published {previous_date}; keep previous snapshot")
+        return
+    core_dates=[items[s]["date"] for s,_ in INDICES[:4] if s in items and items[s].get("date")]
+    core_consensus=max(set(core_dates),key=core_dates.count) if core_dates else primary_trade_date
+    core_agreement=sum(d==core_consensus for d in core_dates)
+    now=datetime.now(timezone.utc)
+    age_days=(now.date()-date.fromisoformat(primary_trade_date)).days if primary_trade_date else None
+    freshness_label="最新可用收盤" if age_days is not None and age_days<=1 else "可能延遲" if age_days is not None and age_days<=4 else "資料過舊"
+    payload={"status":"partial" if len(items)<len(INDICES)+len(RISK)+len(SECTORS) or core_agreement<3 else "ready",
              "source":"Yahoo Finance chart endpoint (unofficial/free)","trade_date":primary_trade_date,
              "trade_date_basis":"Most common date among major US equity indices",
-             "updated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
+             "updated_at":now.isoformat(timespec="seconds"),
+             "freshness":{"age_calendar_days":age_days,"label":freshness_label,
+                          "core_index_date_agreement":f"{core_agreement}/{len(core_dates)}",
+                          "core_index_dates_consistent":core_agreement>=3},
              "indices":indices,"risk":risk,"sectors":sectors,"items":items}
     OUT.parent.mkdir(parents=True,exist_ok=True)
     tmp=OUT.with_suffix(".tmp")
