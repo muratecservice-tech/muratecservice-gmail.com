@@ -1,15 +1,15 @@
 {
   "version": "1.9.11",
   "source": "TWSE RWD MI_INDEX (newer official trading date; OpenAPI lagged)",
-  "trade_date": "2026-12-08",
-  "updated_at": "2026-12-08T09:44:10.525085+00:00",
-  "count": 1099,
+  "trade_date": "2026-12-09",
+  "updated_at": "2026-12-09T07:53:40.873225+00:00",
+  "count": 1098,
   "validation": {
     "mode": "newer_complete_official_source_selected",
-    "primary_date": "2026-12-07",
-    "secondary_date": "2026-12-08",
+    "primary_date": "2026-12-08",
+    "secondary_date": "2026-12-09",
     "selected_source": "MI_INDEX",
-    "lagging_source_date": "2026-12-07",
+    "lagging_source_date": "2026-12-08",
     "cross_source_ohlc_checked": false,
     "verified": true,
     "note": "Latest date selected from a complete official TWSE all-stock snapshot; stale endpoint not used."
