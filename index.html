@@ -84,6 +84,7 @@
  <div class="card"><div class="section-head"><h3>台股全市場環境與資料品質</h3><span id="marketRegimeBadgeGlobal" class="tag blue">資料載入中</span></div><div id="marketAssessmentGridGlobal" class="global-grid"><div class="empty">等待全市場評估資料</div></div><div id="marketQualityNote" class="muted small"></div></div>
  <div class="card"><div class="section-head"><h3>三年產業歷史績效比較</h3><span class="muted small">2023-2026 歷史日K｜等權指數</span></div><div id="industry3YTableGlobal" class="table-wrap"><div class="empty">等待三年歷史產業分析</div></div><div id="industry3YMethodGlobal" class="muted small"></div></div>
  <div class="card"><div class="section-head"><h3>全上市市場產業強度排名</h3><span class="muted small">100分制｜全市場統計</span></div><div id="industryMarketMeta" class="muted small">等待每日產業模型更新</div><div id="industryStrengthTable" class="table-wrap"><div class="empty">尚未取得全市場產業強度資料</div></div></div>
+ <div class="card"><div class="section-head"><h3>V2.0 類股分組排名</h3><span class="muted small">產業強度＋產業內個股排名</span></div><div id="v2SectorMeta" class="muted small">等待 V2.0 類股模型</div><div class="form-grid"><label>選擇類股<select id="v2SectorSelect"><option value="">載入類股中…</option></select></label><label>排名模式<select id="v2SectorMode"><option value="short">短線</option><option value="swing">波段</option></select></label></div><div id="v2SectorStrength" class="table-wrap"><div class="empty">等待 V2.0 類股強度排名</div></div><div id="v2SectorStocks" class="table-wrap"><div class="empty">選擇類股後顯示產業內個股排名</div></div><p id="v2SectorCoverage" class="muted small"></p></div>
  <div class="card"><div class="section-head"><h3>產業加權個股 TOP 10</h3><span class="muted small">原始個股分數 ±5 分獨立排序</span></div><div class="segmented-control-placeholder muted small">分別顯示短線與波段排名；原始 TOP 10 及評分公式不變。</div><div id="industryAdjustedRanks" class="table-wrap"><div class="empty">等待每日產業模型更新</div></div></div>
  <div class="card"><h3>美台市場觀察摘要</h3><div id="globalInsight" class="empty">載入資料後顯示規則式摘要；僅呈現市場關聯觀察，不代表因果或明日漲跌預測。</div></div>
  <div class="card"><h3>資料來源與限制</h3><ul class="muted small"><li>美股：Yahoo Finance chart 非官方免費端點，可能限流、延遲或調整格式；GitHub Actions 更新失敗時保留上一份資料。</li><li>美股日線收盤資料，不是盤中即時報價；各市場交易日不同，請留意資料日期。</li><li>VIX、美元指數及美債殖利率是風險觀察指標，不是買賣訊號。</li><li>台股產業分類在缺少正式分類欄位時採關鍵字推估，請以公司正式產業分類核對。</li><li>三年產業歷史趨勢需逐日保存產業排名快照；本版先以現有歷史日K計算個股趨勢，並從本版上線日起累積每日族群快照。</li></ul></div>
@@ -100,5 +101,5 @@
 </main>
 <footer>V1.9.15 Full Market Assessment · TWSE Listed Only · AI 起漲型 TOP 10<br><span>僅供個人研究參考，不構成投資建議或自動下單指令。</span></footer>
 <div id="toast" class="toast"></div>
-<script src="supabase-config.js"></script><script src="app.js?v=19152"></script>
+<script src="supabase-config.js"></script><script src="app.js?v=20001"></script>
 </body></html>

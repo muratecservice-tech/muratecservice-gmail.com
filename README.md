@@ -51,3 +51,8 @@
 - Updated visible app version, app.js query version, and service-worker cache key to refresh Android PWA assets.
 - Existing TWSE scorer, three-year history, local IndexedDB and watchlist data are unchanged.
 - Yahoo Finance remains an unofficial free endpoint; market holidays and endpoint delays can still make the newest available close older than one calendar day.
+
+
+## V2.0 — 類股分組排名
+
+V2.0 在保留原 V1.9.9 排名與評分輸出的前提下，新增 TWSE／TPEx 行情驗證基礎，以及「產業強度排名＋產業內個股排名」雙層模組。詳見 `README_V200.md`。
