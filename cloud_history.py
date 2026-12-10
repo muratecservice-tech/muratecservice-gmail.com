@@ -60,21 +60,35 @@ def main():
     requested = os.environ.get("BATCH_INDEX", "auto").strip().lower()
     part_map = {int(p["batch"]): p for p in manifest.get("parts", []) if str(p.get("batch", "")).isdigit()}
     target_end = str(pack.get("trade_date") or manifest.get("end_date") or END_DATE)[:10]
+   
     if requested in ("", "auto"):
         batch_count = (len(stocks) + BATCH_SIZE - 1) // BATCH_SIZE
         stale = []
+
         for i in range(batch_count):
             part = part_map.get(i)
-            # Legacy parts inherit the manifest end date; newly refreshed parts
-            # carry their own data_end_date so a partial multi-batch refresh is resumable.
-            part_end = str((part or {}).get("data_end_date") or manifest.get("end_date") or "1900-01-01")
+
+            # Missing shard must always be treated as stale.
+            if part is None:
+                stale.append(i)
+                continue
+
+            part_end = str(
+                part.get("data_end_date") or "1900-01-01"
+            )
+
             if part_end < target_end:
                 stale.append(i)
+
         if not stale:
-            print(f"::notice::All history shards are current through {target_end}.")
+            print(
+                f"::notice::All history shards are current through {target_end}."
+            )
             set_output("result", "complete")
             return
+
         batch = stale[0]
+
     else:
         try:
             batch = int(requested)
