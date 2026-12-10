@@ -1,7 +1,7 @@
 {
   "status": "ready_for_phase1_review_with_candidate_universe_only",
   "trade_date": "2026-12-09",
-  "generated_at": "2026-12-10T03:59:09.835295+00:00",
+  "generated_at": "2026-12-10T05:39:19.706648+00:00",
   "checks": {
     "both_markets_present": true,
     "same_trade_date": true,

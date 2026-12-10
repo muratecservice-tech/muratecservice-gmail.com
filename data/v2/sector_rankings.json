@@ -2,7 +2,7 @@
   "schema_version": "2.0.4",
   "status": "BLOCKED_STALE_ARCHIVE",
   "trade_date": "2026-12-09",
-  "generated_at": "2026-12-10T03:50:51.692819+00:00",
+  "generated_at": "2026-12-10T05:39:24.336330+00:00",
   "universe": "TWSE history-scored candidate stocks with >=61 daily bars and >=NT$30M 20-session average trading value; TPEx pending history integration",
   "filters": {
     "minimum_history_bars": 61,
@@ -209,14 +209,14 @@
   },
   "coverage": {
     "twse_scored_stocks": 0,
-    "tpex_current_snapshot_rows": 0,
+    "tpex_current_snapshot_rows": 859,
     "tpex_historical_scoring": "pending",
     "industries_with_fewer_than_5_stocks": 0,
     "industries_with_5_to_9_stocks": 0,
     "unclassified_stock_count": 0,
     "classified_stock_count": 0,
     "classification_coverage_pct": 0.0,
-    "classification_source": "unavailable",
+    "classification_source": "official_sfb_twse_issuer_csv",
     "classification_status": "BLOCKED_LOW_COVERAGE",
     "note": "TPEx current-day rows are available in Phase 1 snapshot, but historical TPEx bars are not yet present in the retained history shards; TPEx is not mixed into the scored ranking."
   },
