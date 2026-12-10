@@ -70,3 +70,7 @@ See `README_V203_FRONTEND.md` for the V2-first interface, data contract, preserv
 
 ## V2.0.4 Historical Data Integrity Fix
 See `README_V204_HISTORY_INTEGRITY.md` for incremental shard refresh, strict session validation, fail-closed ranking, and recovery instructions.
+
+
+## V2.0.5 Historical Integrity
+See `README_V205_HISTORY_INTEGRITY.md` for the shard verification and fail-closed completion rules.
