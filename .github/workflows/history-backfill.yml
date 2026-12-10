@@ -66,7 +66,7 @@ jobs:
           git add data/ranking.json
           if git diff --cached --quiet; then echo "No ranking change"; else git commit -m "chore: publish canonical TWSE TOP10"; git push; fi
       - name: Rebuild V2.0.5 sector strength and rankings
-        if: steps.history.outputs.result == 'complete' || (github.event_name == 'workflow_dispatch' && inputs.rebuild_v2)
+        if: steps.history.outputs.result == 'complete' || (github.event_name == 'workflow_dispatch' && inputs.rebuild_v2 && steps.history.outputs.result == 'already_complete')
         run: python engines/build_sector_rankings_v2.py
       - name: Publish V2.0.5 sector data and integrity report
         if: steps.history.outputs.result == 'complete' || (github.event_name == 'workflow_dispatch' && inputs.rebuild_v2)
