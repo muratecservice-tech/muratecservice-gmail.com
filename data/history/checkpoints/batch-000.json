@@ -1,0 +1,18 @@
+{
+  "version": "2.0.6",
+  "batch": 0,
+  "target_end_date": "2026-12-09",
+  "fetch_start_date": "2023-11-29",
+  "chunk_size": 50,
+  "universe_sha256": "7b8b3f5a49c7b89476f0710dbb1a994b6259498cfba793223c7baf02a8633cda",
+  "completed_chunks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "last_completed_chunk": 5,
+  "updated_at": "2026-12-10T06:59:09.227574+00:00"
+}
