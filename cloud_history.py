@@ -260,7 +260,7 @@ def load_or_create_checkpoint(batch, selected, target_end, fetch_start, chunk_si
     if meta_path.exists():
         try:
             saved = json.loads(meta_path.read_text(encoding="utf-8"))
-            comparable = ("batch", "target_end_date", "fetch_start_date",
+            comparable = ("batch", "fetch_start_date",
                           "chunk_size", "universe_sha256")
             if all(saved.get(k) == expected[k] for k in comparable):
                 valid_chunks = []
@@ -339,6 +339,10 @@ def main():
     max_stocks_per_run = 250
     chunk_count = expected_batch_count(len(selected), chunk_size)
     checkpoint = load_or_create_checkpoint(batch, selected, target_end, fetch_start, chunk_size)
+    # Freeze the checkpoint target date until this shard is assembled. If the
+    # daily snapshot advances mid-backfill, the next run completes this same
+    # target first; a subsequent incremental pass catches up to the newer date.
+    target_end = str(checkpoint["target_end_date"])
     completed = set(checkpoint.get("completed_chunks", []))
     processed_this_run = 0
     quota_hit = False
