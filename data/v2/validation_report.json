@@ -1,7 +1,7 @@
 {
-  "status": "ready_for_phase1_review",
+  "status": "ready_for_phase1_review_with_candidate_universe_only",
   "trade_date": "2026-12-09",
-  "generated_at": "2026-12-10T01:46:46.622179+00:00",
+  "generated_at": "2026-12-10T02:17:42.475301+00:00",
   "checks": {
     "both_markets_present": true,
     "same_trade_date": true,
@@ -13,19 +13,20 @@
   "markets": {
     "twse": {
       "raw_rows": 1398,
-      "valid_rows": 1246,
-      "rejected_rows": 152,
+      "valid_rows": 1082,
+      "rejected_rows": 316,
       "trade_date": "2026-12-09",
       "duplicate_ids": 0
     },
     "tpex": {
       "raw_rows": 13802,
-      "valid_rows": 4246,
-      "rejected_rows": 9556,
+      "valid_rows": 859,
+      "rejected_rows": 12943,
       "trade_date": "2026-12-09",
       "duplicate_ids": 0
     }
   },
-  "total_rows": 5492,
-  "scoring_enabled": false
+  "total_rows": 1941,
+  "scoring_enabled": false,
+  "instrument_classification": "candidate_screen_only_not_official_security_master"
 }

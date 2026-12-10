@@ -1,17 +1,19 @@
 {
-  "schema_version": "2.0.0",
+  "schema_version": "2.0.1",
   "status": "ready_with_market_coverage_limit",
   "trade_date": "2026-12-09",
-  "generated_at": "2026-12-10T01:46:51.224714+00:00",
-  "universe": "TWSE common stocks with >=61 daily bars and >=NT$30M 20-session average trading value",
+  "generated_at": "2026-12-10T02:17:44.878133+00:00",
+  "universe": "TWSE history-scored candidate stocks with >=61 daily bars and >=NT$30M 20-session average trading value; TPEx pending history integration",
   "filters": {
     "minimum_history_bars": 61,
     "minimum_20d_average_trading_value_twd": 30000000
   },
   "coverage": {
     "twse_scored_stocks": 484,
-    "tpex_current_snapshot_rows": 4246,
+    "tpex_current_snapshot_rows": 859,
     "tpex_historical_scoring": "pending",
+    "industries_with_fewer_than_5_stocks": 9,
+    "unclassified_stock_count": 472,
     "note": "TPEx current-day rows are available in Phase 1 snapshot, but historical TPEx bars are not yet present in the retained history shards; TPEx is not mixed into the scored ranking."
   },
   "market_baseline": {
@@ -30,6 +32,7 @@
     {
       "industry": "資訊服務",
       "stock_count": 2,
+      "sample_quality": "insufficient",
       "up_breadth_pct": 100.0,
       "relative_strength_20d": 42.01,
       "avg_money_growth_pct": 1363.98,
@@ -37,11 +40,12 @@
       "avg_short_score": 100.0,
       "avg_swing_score": 100.0,
       "strength": 100.0,
-      "status": "強勢"
+      "status": "樣本不足"
     },
     {
       "industry": "電腦及週邊",
       "stock_count": 1,
+      "sample_quality": "insufficient",
       "up_breadth_pct": 100.0,
       "relative_strength_20d": 41.77,
       "avg_money_growth_pct": 296.59,
@@ -49,11 +53,12 @@
       "avg_short_score": 100.0,
       "avg_swing_score": 100.0,
       "strength": 100.0,
-      "status": "強勢"
+      "status": "樣本不足"
     },
     {
       "industry": "紡織纖維",
       "stock_count": 1,
+      "sample_quality": "insufficient",
       "up_breadth_pct": 100.0,
       "relative_strength_20d": 30.67,
       "avg_money_growth_pct": 179.27,
@@ -61,11 +66,12 @@
       "avg_short_score": 100.0,
       "avg_swing_score": 100.0,
       "strength": 99.6,
-      "status": "強勢"
+      "status": "樣本不足"
     },
     {
       "industry": "其他",
       "stock_count": 1,
+      "sample_quality": "insufficient",
       "up_breadth_pct": 100.0,
       "relative_strength_20d": 41.29,
       "avg_money_growth_pct": 216.54,
@@ -73,11 +79,12 @@
       "avg_short_score": 96.3,
       "avg_swing_score": 100.0,
       "strength": 99.4,
-      "status": "強勢"
+      "status": "樣本不足"
     },
     {
       "industry": "建材營造",
       "stock_count": 3,
+      "sample_quality": "insufficient",
       "up_breadth_pct": 100.0,
       "relative_strength_20d": 18.95,
       "avg_money_growth_pct": 55.45,
@@ -85,11 +92,12 @@
       "avg_short_score": 82.8,
       "avg_swing_score": 89.7,
       "strength": 93.1,
-      "status": "強勢"
+      "status": "樣本不足"
     },
     {
       "industry": "電機機械",
       "stock_count": 1,
+      "sample_quality": "insufficient",
       "up_breadth_pct": 100.0,
       "relative_strength_20d": 44.32,
       "avg_money_growth_pct": 239.19,
@@ -97,11 +105,12 @@
       "avg_short_score": 100.0,
       "avg_swing_score": 94.0,
       "strength": 89.3,
-      "status": "強勢"
+      "status": "樣本不足"
     },
     {
       "industry": "通信網路",
       "stock_count": 1,
+      "sample_quality": "insufficient",
       "up_breadth_pct": 100.0,
       "relative_strength_20d": 31.21,
       "avg_money_growth_pct": 211.61,
@@ -109,11 +118,12 @@
       "avg_short_score": 97.2,
       "avg_swing_score": 88.9,
       "strength": 88.4,
-      "status": "強勢"
+      "status": "樣本不足"
     },
     {
       "industry": "其他電子",
       "stock_count": 1,
+      "sample_quality": "insufficient",
       "up_breadth_pct": 100.0,
       "relative_strength_20d": 31.84,
       "avg_money_growth_pct": 91.96,
@@ -121,11 +131,12 @@
       "avg_short_score": 100.0,
       "avg_swing_score": 75.7,
       "strength": 85.5,
-      "status": "強勢"
+      "status": "樣本不足"
     },
     {
       "industry": "電子零組件",
       "stock_count": 1,
+      "sample_quality": "insufficient",
       "up_breadth_pct": 100.0,
       "relative_strength_20d": 33.94,
       "avg_money_growth_pct": 71.92,
@@ -133,11 +144,12 @@
       "avg_short_score": 80.5,
       "avg_swing_score": 82.6,
       "strength": 83.4,
-      "status": "強勢"
+      "status": "樣本不足"
     },
     {
       "industry": "未分類",
       "stock_count": 472,
+      "sample_quality": "usable",
       "up_breadth_pct": 54.2,
       "relative_strength_20d": -0.84,
       "avg_money_growth_pct": 31.45,
@@ -871,6 +883,8 @@
     }
   },
   "notes": [
+    "V2.0.1 ECC-inspired engineering standard: plan, research, test-first, implement, review, verify, record.",
+    "樣本少於5檔的產業標記為樣本不足，不應解讀為可靠的產業廣度排名。",
     "產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。",
     "個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。",
     "上市＋上櫃完整排名需先完成 TPEx 歷史日K建庫；目前上櫃個股不納入計分。"
