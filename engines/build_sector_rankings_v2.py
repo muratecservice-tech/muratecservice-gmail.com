@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """V2 sector strength + within-sector stock ranking; additive to V1 outputs."""
 from __future__ import annotations
-import argparse, gzip, json, math, os
+import argparse, gzip, json, math, os, sys
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Ensure repository-root helper modules are importable when this file is run as
+# `python engines/build_sector_rankings_v2.py` in GitHub Actions.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 HISTORY = ROOT / 'data' / 'history'
 LATEST_V2 = ROOT / 'data' / 'v2' / 'latest_market.json'
 OUT = ROOT / 'data' / 'v2' / 'sector_rankings.json'
@@ -59,6 +63,11 @@ def load_history():
 
 def clamp(x, lo=0, hi=100): return max(lo, min(hi, x))
 def avg(xs): return sum(xs) / len(xs) if xs else 0.0
+
+def rankable_industry_groups(groups):
+    """Exclude the 未分類 diagnostic bucket from sector strength rankings."""
+    return {name: members for name, members in groups.items() if name != "未分類"}
+
 
 def sample_quality(stock_count):
     if stock_count < 5: return 'insufficient', '樣本不足'
@@ -121,10 +130,13 @@ def build(date=None):
         if item: stocks.append(item)
     if not stocks: raise RuntimeError('No stocks passed 61-bar and 20-day liquidity checks')
     groups = defaultdict(list)
-    for s in stocks: groups[s['industry']].append(s)
+    for s in stocks:
+        groups[s['industry']].append(s)
+    # 未分類 is a data-quality bucket, not a real industry; never rank it as a sector.
+    ranked_groups = {name: members for name, members in groups.items() if name != '未分類'}
     market_ret5 = avg([s['ret5'] for s in stocks]); market_ret20 = avg([s['ret20'] for s in stocks])
     sectors = []
-    for name, members in groups.items():
+    for name, members in ranked_groups.items():
         breadth = sum(x['ret5'] > 0 for x in members) / len(members) * 100
         relative = avg([x['ret20'] for x in members]) - market_ret20
         money_growth = avg([x['money_growth'] for x in members])
@@ -145,12 +157,19 @@ def build(date=None):
     sectors.sort(key=lambda x: (-x['strength'], -x['stock_count']))
     sector_members = {}
     for sec in sectors:
-        members = sorted(groups[sec['industry']], key=lambda x: (-x['short_score'], -x['avg20_trading_value']))
-        swing = sorted(groups[sec['industry']], key=lambda x: (-x['swing_score'], -x['avg20_trading_value']))
+        members = sorted(ranked_groups[sec['industry']], key=lambda x: (-x['short_score'], -x['avg20_trading_value']))
+        swing = sorted(ranked_groups[sec['industry']], key=lambda x: (-x['swing_score'], -x['avg20_trading_value']))
         sector_members[sec['industry']] = {'short': members[:10], 'swing': swing[:10]}
+    # Preserve unclassified stocks for diagnostics, separately from ranked industries.
+    if '未分類' in groups:
+        members = groups['未分類']
+        sector_members['未分類'] = {
+            'short': sorted(members, key=lambda x: (-x['short_score'], -x['avg20_trading_value']))[:10],
+            'swing': sorted(members, key=lambda x: (-x['swing_score'], -x['avg20_trading_value']))[:10]
+        }
     v2_rows = v2.get('rows', [])
     tpex_rows = [r for r in v2_rows if r.get('market') == 'tpex']
-    payload = {'schema_version': '2.0.2', 'status': 'ready_with_market_coverage_limit', 'trade_date': date,
+    payload = {'schema_version': '2.0.3', 'status': 'ready_with_market_coverage_limit', 'trade_date': date,
         'generated_at': datetime.now(timezone.utc).isoformat(), 'universe': 'TWSE history-scored candidate stocks with >=61 daily bars and >=NT$30M 20-session average trading value; TPEx pending history integration',
         'filters': {'minimum_history_bars': 61, 'minimum_20d_average_trading_value_twd': MIN_AVG_VALUE},
         'coverage': {'twse_scored_stocks': len(stocks), 'tpex_current_snapshot_rows': len(tpex_rows), 'tpex_historical_scoring': 'pending', 'industries_with_fewer_than_5_stocks': sum(1 for x in sectors if x['stock_count'] < 5),
@@ -159,11 +178,12 @@ def build(date=None):
                      'classified_stock_count': sum(1 for x in stocks if x['industry'] != '未分類'),
                      'classification_coverage_pct': round(sum(1 for x in stocks if x['industry'] != '未分類') / max(1, len(stocks)) * 100, 1),
                      'classification_source': classification_source,
+                     'classification_status': 'PASS' if sum(1 for x in stocks if x['industry'] != '未分類') / max(1, len(stocks)) >= 0.90 else 'BLOCKED_LOW_COVERAGE',
                      'note': 'TPEx current-day rows are available in Phase 1 snapshot, but historical TPEx bars are not yet present in the retained history shards; TPEx is not mixed into the scored ranking.'},
         'market_baseline': {'avg_ret5_pct': round(market_ret5, 2), 'avg_ret20_pct': round(market_ret20, 2)},
         'industry_formula_pct': {'up_breadth': 25, 'relative_strength_20d': 20, 'money_growth': 15, 'moving_average_trend': 20, 'average_short_score': 10, 'average_swing_score': 10},
         'sector_ranking': sectors, 'stocks_by_industry': sector_members,
-        'notes': ['V2.0.2 ECC-inspired engineering standard: plan, research, test-first, implement, review, verify, record.', '產業少於5檔標記樣本不足；5至9檔標記低樣本觀察；10檔以上才列正式產業排名。', '產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。', '個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。', 'TPEx 歷史日K尚未完成官方端點與欄位驗證，因此上櫃資料不納入歷史評分；不得以當日快照替代歷史資料。', '分類覆蓋率以本次實際評分股票為分母；官方分類來源與未分類數量均明確輸出。', '成交金額成長率保留原始值供診斷，產業強度分數採有界值避免極端值主導。']}
+        'notes': ['V2.0.3 ECC-inspired engineering standard: plan, research, test-first, implement, review, verify, record.', '產業少於5檔標記樣本不足；5至9檔標記低樣本觀察；10檔以上才列正式產業排名。', '未分類股票僅供診斷，不納入產業強度排名。分類覆蓋率低於90%時標記 BLOCKED_LOW_COVERAGE。', '產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。', '個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。', 'TPEx 歷史日K尚未完成官方端點與欄位驗證，因此上櫃資料不納入歷史評分；不得以當日快照替代歷史資料。', '分類覆蓋率以本次實際評分股票為分母；官方分類來源與未分類數量均明確輸出。', '成交金額成長率保留原始值供診斷，產業強度分數採有界值避免極端值主導。']}
     OUT.parent.mkdir(parents=True, exist_ok=True); OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
     return payload
 
