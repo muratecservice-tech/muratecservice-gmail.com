@@ -1,0 +1,31 @@
+{
+  "status": "ready_for_phase1_review",
+  "trade_date": "2026-12-09",
+  "generated_at": "2026-12-10T01:46:46.622179+00:00",
+  "checks": {
+    "both_markets_present": true,
+    "same_trade_date": true,
+    "unique_market_stock_keys": true,
+    "ohlc_validated": true,
+    "minimum_rows_per_market": 300,
+    "20d_liquidity_filter": "NOT_RUN - requires historical daily value series"
+  },
+  "markets": {
+    "twse": {
+      "raw_rows": 1398,
+      "valid_rows": 1246,
+      "rejected_rows": 152,
+      "trade_date": "2026-12-09",
+      "duplicate_ids": 0
+    },
+    "tpex": {
+      "raw_rows": 13802,
+      "valid_rows": 4246,
+      "rejected_rows": 9556,
+      "trade_date": "2026-12-09",
+      "duplicate_ids": 0
+    }
+  },
+  "total_rows": 5492,
+  "scoring_enabled": false
+}
