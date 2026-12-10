@@ -14,6 +14,11 @@ on:
           - "1"
           - "2"
           - "3"
+      rebuild_v2:
+        description: "Rebuild V2 rankings after archive completion (manual recovery)"
+        required: false
+        default: false
+        type: boolean
   schedule:
     # Run hourly. GitHub Actions cron uses UTC.
     - cron: "17 * * * *"
@@ -43,7 +48,7 @@ jobs:
           BATCH_INDEX: ${{ github.event_name == 'schedule' && 'auto' || inputs.batch_index || 'auto' }}
         run: python cloud_history.py
       - name: Commit completed historical shard
-        if: steps.history.outputs.result == 'published'
+        if: steps.history.outputs.result == 'published' || steps.history.outputs.result == 'complete'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -60,9 +65,27 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/ranking.json
           if git diff --cached --quiet; then echo "No ranking change"; else git commit -m "chore: publish canonical TWSE TOP10"; git push; fi
+      - name: Rebuild V2.0.5 sector strength and rankings
+        if: steps.history.outputs.result == 'complete' || (github.event_name == 'workflow_dispatch' && inputs.rebuild_v2)
+        run: python engines/build_sector_rankings_v2.py
+      - name: Publish V2.0.5 sector data and integrity report
+        if: steps.history.outputs.result == 'complete' || (github.event_name == 'workflow_dispatch' && inputs.rebuild_v2)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/v2/sector_rankings.json data/v2/history_integrity_report.json
+          if git diff --cached --quiet; then
+            echo "No V2.0.5 sector data change"
+          else
+            git commit -m "chore: publish V2.0.5 sector rankings after history validation"
+            git push
+          fi
       - name: Report quota wait
         if: steps.history.outputs.result == 'quota_wait'
         run: echo "FinMind hourly quota is not available yet. The next hourly schedule will retry automatically."
+      - name: Report already complete
+        if: steps.history.outputs.result == 'already_complete'
+        run: echo "All TWSE historical batches are already complete; no rebuild was requested."
       - name: Report completion
         if: steps.history.outputs.result == 'complete'
         run: echo "All TWSE historical batches are complete."

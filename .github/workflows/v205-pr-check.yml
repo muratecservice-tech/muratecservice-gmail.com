@@ -1,0 +1,43 @@
+name: V2.0.5 Pull Request Checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "cloud_history.py"
+      - "engines/**"
+      - "tests/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install requests pyyaml
+      - name: Run complete offline test suite
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Compile changed Python modules
+        run: |
+          python -m py_compile cloud_history.py engines/build_sector_rankings_v2.py
+      - name: Validate workflow YAML syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+          for path in Path(".github/workflows").glob("*.yml"):
+              with path.open(encoding="utf-8") as stream:
+                  yaml.load(stream, Loader=yaml.BaseLoader)
+              print(f"PASS YAML: {path}")
+          PY

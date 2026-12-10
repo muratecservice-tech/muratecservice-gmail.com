@@ -216,8 +216,8 @@ def main():
             manifest.update(state)
             manifest["version"] = "2.0.5"
             (HISTORY / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-            set_output("result", "complete")
-            print(f"All {count} shards verified through {target_end}.")
+            set_output("result", "already_complete")
+            print(f"All {count} shards were already verified through {target_end}; no new batch was needed.")
             return
     else:
         try:
@@ -264,7 +264,12 @@ def main():
             print(f"FAILED {err['stock_id']}: {err['error']}")
         raise SystemExit(f"Batch {batch} failed for {len(errors)} stocks; no shard published.")
 
+    # Reconcile against the exact current batch membership. The listed
+    # universe can shrink between runs; retaining removed symbols would make
+    # a shard fail its own expected-stock-count check forever.
+    selected_ids = {str(stock["stock_id"]) for stock in selected}
     merged = read_rows(final_path) if valid_existing else {}
+    merged = {key: row for key, row in merged.items() if key[0] in selected_ids}
     merged.update(new_rows)
     write_rows_atomic(final_path, merged)
     part = {"batch": batch, "file": final_path.name, "stocks": len(selected),

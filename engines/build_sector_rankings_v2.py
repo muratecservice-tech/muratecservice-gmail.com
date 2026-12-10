@@ -180,8 +180,11 @@ def validate_history_integrity(series, manifest, target_date, min_bars=61):
             result['symbols_missing_sessions'] += 1
             if len(result['examples']) < 20:
                 result['examples'].append({'stock_id': sid, 'missing_dates': missing[-10:]})
-    if result['symbols_missing_sessions'] and result['status'] == 'PASS':
-        result['status'] = 'BLOCKED_SYMBOL_SESSION_GAPS'
+    # A gap in one symbol must exclude that symbol from scoring, not block the
+    # entire market archive. score_stock() independently requires all exact
+    # 61 observed market sessions, so incomplete symbols never receive a score.
+    result['symbols_excluded_due_to_gaps'] = result['symbols_missing_sessions']
+    result['symbol_gap_policy'] = 'exclude_incomplete_symbols_individually'
     result['required_sessions'] = required
     return result
 
@@ -258,7 +261,7 @@ def build(date=None):
         }
     v2_rows = v2.get('rows', [])
     tpex_rows = [r for r in v2_rows if r.get('market') == 'tpex']
-    payload = {'schema_version': '2.0.4', 'status': 'ready_with_market_coverage_limit' if integrity['status'] == 'PASS' else integrity['status'], 'trade_date': date,
+    payload = {'schema_version': '2.0.5', 'status': 'ready_with_market_coverage_limit' if integrity['status'] == 'PASS' else integrity['status'], 'trade_date': date,
         'generated_at': datetime.now(timezone.utc).isoformat(), 'universe': 'TWSE history-scored candidate stocks with >=61 daily bars and >=NT$30M 20-session average trading value; TPEx pending history integration',
         'filters': {'minimum_history_bars': 61, 'minimum_20d_average_trading_value_twd': MIN_AVG_VALUE, 'strict_session_completeness': True},
         'history_integrity': integrity,
@@ -267,13 +270,15 @@ def build(date=None):
                      'unclassified_stock_count': sum(1 for x in stocks if x['industry'] == '未分類'),
                      'classified_stock_count': sum(1 for x in stocks if x['industry'] != '未分類'),
                      'classification_coverage_pct': round(sum(1 for x in stocks if x['industry'] != '未分類') / max(1, len(stocks)) * 100, 1),
+                     'official_classified_stock_count': sum(1 for x in stocks if x['stock_id'] in industry_map),
+                     'official_classification_coverage_pct': round(sum(1 for x in stocks if x['stock_id'] in industry_map) / max(1, len(stocks)) * 100, 1),
                      'classification_source': classification_source,
                      'classification_status': 'PASS' if sum(1 for x in stocks if x['industry'] != '未分類') / max(1, len(stocks)) >= 0.90 else 'BLOCKED_LOW_COVERAGE',
-                     'note': 'TPEx current-day rows are available in Phase 1 snapshot, but historical TPEx bars are not yet present in the retained history shards; TPEx is not mixed into the scored ranking.'},
+                     'note': 'Classification coverage includes official mapping and documented keyword fallback; official-only coverage is reported separately. TPEx current-day rows are available in Phase 1 snapshot, but historical TPEx bars are not yet present in the retained history shards; TPEx is not mixed into the scored ranking.'},
         'market_baseline': {'avg_ret5_pct': round(market_ret5, 2), 'avg_ret20_pct': round(market_ret20, 2)},
         'industry_formula_pct': {'up_breadth': 25, 'relative_strength_20d': 20, 'money_growth': 15, 'moving_average_trend': 20, 'average_short_score': 10, 'average_swing_score': 10},
         'sector_ranking': sectors, 'stocks_by_industry': sector_members,
-        'notes': ['V2.0.4 strict history-integrity gate and standardized scores: plan, research, test-first, implement, review, verify, record.', '產業少於5檔標記樣本不足；5至9檔標記低樣本觀察；10檔以上才列正式產業排名。', '未分類股票僅供診斷，不納入產業強度排名。分類覆蓋率低於90%時標記 BLOCKED_LOW_COVERAGE。', '產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。', '個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。', 'TPEx 歷史日K尚未完成官方端點與欄位驗證，因此上櫃資料不納入歷史評分；不得以當日快照替代歷史資料。', '分類覆蓋率以本次實際評分股票為分母；官方分類來源與未分類數量均明確輸出。', '成交金額成長率保留原始值供診斷，產業強度分數採有界值避免極端值主導。', '短線與波段分數採固定區間正規化，短線加入追高扣分；歷史資料未通過完整性閘門時不發布個股排名。']}
+        'notes': ['V2.0.5 strict archive watermark + per-symbol session gate and standardized scores: plan, research, test-first, implement, review, verify, record.', '產業少於5檔標記樣本不足；5至9檔標記低樣本觀察；10檔以上才列正式產業排名。', '未分類股票僅供診斷，不納入產業強度排名。分類覆蓋率低於90%時標記 BLOCKED_LOW_COVERAGE。', '產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。', '個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。', 'TPEx 歷史日K尚未完成官方端點與欄位驗證，因此上櫃資料不納入歷史評分；不得以當日快照替代歷史資料。', '分類覆蓋率以本次實際評分股票為分母；官方分類來源與未分類數量均明確輸出。', '成交金額成長率保留原始值供診斷，產業強度分數採有界值避免極端值主導。', '短線與波段分數採固定區間正規化，短線加入追高扣分；歷史資料未通過完整性閘門時不發布個股排名。']}
     OUT.parent.mkdir(parents=True, exist_ok=True); OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
     INTEGRITY_OUT.write_text(json.dumps(integrity, ensure_ascii=False, indent=2), encoding='utf-8')
     return payload
