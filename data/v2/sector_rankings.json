@@ -1,8 +1,8 @@
 {
-  "schema_version": "2.0.1",
+  "schema_version": "2.0.2",
   "status": "ready_with_market_coverage_limit",
   "trade_date": "2026-12-09",
-  "generated_at": "2026-12-10T02:17:44.878133+00:00",
+  "generated_at": "2026-12-10T02:53:44.064855+00:00",
   "universe": "TWSE history-scored candidate stocks with >=61 daily bars and >=NT$30M 20-session average trading value; TPEx pending history integration",
   "filters": {
     "minimum_history_bars": 61,
@@ -12,8 +12,12 @@
     "twse_scored_stocks": 484,
     "tpex_current_snapshot_rows": 859,
     "tpex_historical_scoring": "pending",
-    "industries_with_fewer_than_5_stocks": 9,
-    "unclassified_stock_count": 472,
+    "industries_with_fewer_than_5_stocks": 0,
+    "industries_with_5_to_9_stocks": 0,
+    "unclassified_stock_count": 484,
+    "classified_stock_count": 0,
+    "classification_coverage_pct": 0.0,
+    "classification_source": "unavailable:ModuleNotFoundError",
     "note": "TPEx current-day rows are available in Phase 1 snapshot, but historical TPEx bars are not yet present in the retained history shards; TPEx is not mixed into the scored ranking."
   },
   "market_baseline": {
@@ -30,551 +34,20 @@
   },
   "sector_ranking": [
     {
-      "industry": "資訊服務",
-      "stock_count": 2,
-      "sample_quality": "insufficient",
-      "up_breadth_pct": 100.0,
-      "relative_strength_20d": 42.01,
-      "avg_money_growth_pct": 1363.98,
-      "trend_pct": 100.0,
-      "avg_short_score": 100.0,
-      "avg_swing_score": 100.0,
-      "strength": 100.0,
-      "status": "樣本不足"
-    },
-    {
-      "industry": "電腦及週邊",
-      "stock_count": 1,
-      "sample_quality": "insufficient",
-      "up_breadth_pct": 100.0,
-      "relative_strength_20d": 41.77,
-      "avg_money_growth_pct": 296.59,
-      "trend_pct": 100.0,
-      "avg_short_score": 100.0,
-      "avg_swing_score": 100.0,
-      "strength": 100.0,
-      "status": "樣本不足"
-    },
-    {
-      "industry": "紡織纖維",
-      "stock_count": 1,
-      "sample_quality": "insufficient",
-      "up_breadth_pct": 100.0,
-      "relative_strength_20d": 30.67,
-      "avg_money_growth_pct": 179.27,
-      "trend_pct": 100.0,
-      "avg_short_score": 100.0,
-      "avg_swing_score": 100.0,
-      "strength": 99.6,
-      "status": "樣本不足"
-    },
-    {
-      "industry": "其他",
-      "stock_count": 1,
-      "sample_quality": "insufficient",
-      "up_breadth_pct": 100.0,
-      "relative_strength_20d": 41.29,
-      "avg_money_growth_pct": 216.54,
-      "trend_pct": 100.0,
-      "avg_short_score": 96.3,
-      "avg_swing_score": 100.0,
-      "strength": 99.4,
-      "status": "樣本不足"
-    },
-    {
-      "industry": "建材營造",
-      "stock_count": 3,
-      "sample_quality": "insufficient",
-      "up_breadth_pct": 100.0,
-      "relative_strength_20d": 18.95,
-      "avg_money_growth_pct": 55.45,
-      "trend_pct": 100.0,
-      "avg_short_score": 82.8,
-      "avg_swing_score": 89.7,
-      "strength": 93.1,
-      "status": "樣本不足"
-    },
-    {
-      "industry": "電機機械",
-      "stock_count": 1,
-      "sample_quality": "insufficient",
-      "up_breadth_pct": 100.0,
-      "relative_strength_20d": 44.32,
-      "avg_money_growth_pct": 239.19,
-      "trend_pct": 50.0,
-      "avg_short_score": 100.0,
-      "avg_swing_score": 94.0,
-      "strength": 89.3,
-      "status": "樣本不足"
-    },
-    {
-      "industry": "通信網路",
-      "stock_count": 1,
-      "sample_quality": "insufficient",
-      "up_breadth_pct": 100.0,
-      "relative_strength_20d": 31.21,
-      "avg_money_growth_pct": 211.61,
-      "trend_pct": 50.0,
-      "avg_short_score": 97.2,
-      "avg_swing_score": 88.9,
-      "strength": 88.4,
-      "status": "樣本不足"
-    },
-    {
-      "industry": "其他電子",
-      "stock_count": 1,
-      "sample_quality": "insufficient",
-      "up_breadth_pct": 100.0,
-      "relative_strength_20d": 31.84,
-      "avg_money_growth_pct": 91.96,
-      "trend_pct": 50.0,
-      "avg_short_score": 100.0,
-      "avg_swing_score": 75.7,
-      "strength": 85.5,
-      "status": "樣本不足"
-    },
-    {
-      "industry": "電子零組件",
-      "stock_count": 1,
-      "sample_quality": "insufficient",
-      "up_breadth_pct": 100.0,
-      "relative_strength_20d": 33.94,
-      "avg_money_growth_pct": 71.92,
-      "trend_pct": 50.0,
-      "avg_short_score": 80.5,
-      "avg_swing_score": 82.6,
-      "strength": 83.4,
-      "status": "樣本不足"
-    },
-    {
       "industry": "未分類",
-      "stock_count": 472,
+      "stock_count": 484,
       "sample_quality": "usable",
-      "up_breadth_pct": 54.2,
-      "relative_strength_20d": -0.84,
-      "avg_money_growth_pct": 31.45,
-      "trend_pct": 14.8,
-      "avg_short_score": 40.1,
-      "avg_swing_score": 21.6,
-      "strength": 41.6,
+      "up_breadth_pct": 55.4,
+      "relative_strength_20d": 0.0,
+      "avg_money_growth_pct": 39.35,
+      "trend_pct": 16.5,
+      "avg_short_score": 41.5,
+      "avg_swing_score": 23.3,
+      "strength": 43.9,
       "status": "偏弱"
     }
   ],
   "stocks_by_industry": {
-    "資訊服務": {
-      "short": [
-        {
-          "stock_id": "2471",
-          "stock_name": "資通",
-          "industry": "資訊服務",
-          "close": 74.8,
-          "ret5": 16.87,
-          "ret20": 45.53,
-          "ret60": 49.0,
-          "avg20_trading_value": 1026791669,
-          "volume_value_ratio": 1.49,
-          "money_growth": 2499.1,
-          "trend_score": 100,
-          "short_score": 100,
-          "swing_score": 100
-        },
-        {
-          "stock_id": "3029",
-          "stock_name": "零壹",
-          "industry": "資訊服務",
-          "close": 145.0,
-          "ret5": 29.46,
-          "ret20": 28.89,
-          "ret60": 30.04,
-          "avg20_trading_value": 754700082,
-          "volume_value_ratio": 1.41,
-          "money_growth": 228.86,
-          "trend_score": 100,
-          "short_score": 100,
-          "swing_score": 100
-        }
-      ],
-      "swing": [
-        {
-          "stock_id": "2471",
-          "stock_name": "資通",
-          "industry": "資訊服務",
-          "close": 74.8,
-          "ret5": 16.87,
-          "ret20": 45.53,
-          "ret60": 49.0,
-          "avg20_trading_value": 1026791669,
-          "volume_value_ratio": 1.49,
-          "money_growth": 2499.1,
-          "trend_score": 100,
-          "short_score": 100,
-          "swing_score": 100
-        },
-        {
-          "stock_id": "3029",
-          "stock_name": "零壹",
-          "industry": "資訊服務",
-          "close": 145.0,
-          "ret5": 29.46,
-          "ret20": 28.89,
-          "ret60": 30.04,
-          "avg20_trading_value": 754700082,
-          "volume_value_ratio": 1.41,
-          "money_growth": 228.86,
-          "trend_score": 100,
-          "short_score": 100,
-          "swing_score": 100
-        }
-      ]
-    },
-    "電腦及週邊": {
-      "short": [
-        {
-          "stock_id": "3701",
-          "stock_name": "大眾控",
-          "industry": "電腦及週邊",
-          "close": 65.2,
-          "ret5": 12.22,
-          "ret20": 36.97,
-          "ret60": 55.42,
-          "avg20_trading_value": 917004792,
-          "volume_value_ratio": 1.68,
-          "money_growth": 296.59,
-          "trend_score": 100,
-          "short_score": 100,
-          "swing_score": 100
-        }
-      ],
-      "swing": [
-        {
-          "stock_id": "3701",
-          "stock_name": "大眾控",
-          "industry": "電腦及週邊",
-          "close": 65.2,
-          "ret5": 12.22,
-          "ret20": 36.97,
-          "ret60": 55.42,
-          "avg20_trading_value": 917004792,
-          "volume_value_ratio": 1.68,
-          "money_growth": 296.59,
-          "trend_score": 100,
-          "short_score": 100,
-          "swing_score": 100
-        }
-      ]
-    },
-    "紡織纖維": {
-      "short": [
-        {
-          "stock_id": "1477",
-          "stock_name": "聚陽",
-          "industry": "紡織纖維",
-          "close": 270.0,
-          "ret5": 15.88,
-          "ret20": 25.87,
-          "ret60": 39.18,
-          "avg20_trading_value": 632582593,
-          "volume_value_ratio": 1.31,
-          "money_growth": 179.27,
-          "trend_score": 100,
-          "short_score": 100,
-          "swing_score": 100
-        }
-      ],
-      "swing": [
-        {
-          "stock_id": "1477",
-          "stock_name": "聚陽",
-          "industry": "紡織纖維",
-          "close": 270.0,
-          "ret5": 15.88,
-          "ret20": 25.87,
-          "ret60": 39.18,
-          "avg20_trading_value": 632582593,
-          "volume_value_ratio": 1.31,
-          "money_growth": 179.27,
-          "trend_score": 100,
-          "short_score": 100,
-          "swing_score": 100
-        }
-      ]
-    },
-    "其他": {
-      "short": [
-        {
-          "stock_id": "9933",
-          "stock_name": "中鼎",
-          "industry": "其他",
-          "close": 60.6,
-          "ret5": 12.01,
-          "ret20": 36.49,
-          "ret60": 50.0,
-          "avg20_trading_value": 1233300787,
-          "volume_value_ratio": 0.69,
-          "money_growth": 216.54,
-          "trend_score": 100,
-          "short_score": 96.3,
-          "swing_score": 100
-        }
-      ],
-      "swing": [
-        {
-          "stock_id": "9933",
-          "stock_name": "中鼎",
-          "industry": "其他",
-          "close": 60.6,
-          "ret5": 12.01,
-          "ret20": 36.49,
-          "ret60": 50.0,
-          "avg20_trading_value": 1233300787,
-          "volume_value_ratio": 0.69,
-          "money_growth": 216.54,
-          "trend_score": 100,
-          "short_score": 96.3,
-          "swing_score": 100
-        }
-      ]
-    },
-    "建材營造": {
-      "short": [
-        {
-          "stock_id": "1808",
-          "stock_name": "潤隆",
-          "industry": "建材營造",
-          "close": 45.6,
-          "ret5": 27.73,
-          "ret20": 23.91,
-          "ret60": 25.45,
-          "avg20_trading_value": 83635368,
-          "volume_value_ratio": 2.03,
-          "money_growth": 154.97,
-          "trend_score": 100,
-          "short_score": 100,
-          "swing_score": 100
-        },
-        {
-          "stock_id": "2548",
-          "stock_name": "華固",
-          "industry": "建材營造",
-          "close": 100.0,
-          "ret5": 6.72,
-          "ret20": 9.29,
-          "ret60": 5.71,
-          "avg20_trading_value": 134481878,
-          "volume_value_ratio": 0.9,
-          "money_growth": 17.49,
-          "trend_score": 100,
-          "short_score": 76.4,
-          "swing_score": 85.8
-        },
-        {
-          "stock_id": "2501",
-          "stock_name": "國建",
-          "industry": "建材營造",
-          "close": 22.4,
-          "ret5": 3.94,
-          "ret20": 9.27,
-          "ret60": -0.67,
-          "avg20_trading_value": 45598665,
-          "volume_value_ratio": 0.86,
-          "money_growth": -6.12,
-          "trend_score": 100,
-          "short_score": 71.9,
-          "swing_score": 83.3
-        }
-      ],
-      "swing": [
-        {
-          "stock_id": "1808",
-          "stock_name": "潤隆",
-          "industry": "建材營造",
-          "close": 45.6,
-          "ret5": 27.73,
-          "ret20": 23.91,
-          "ret60": 25.45,
-          "avg20_trading_value": 83635368,
-          "volume_value_ratio": 2.03,
-          "money_growth": 154.97,
-          "trend_score": 100,
-          "short_score": 100,
-          "swing_score": 100
-        },
-        {
-          "stock_id": "2548",
-          "stock_name": "華固",
-          "industry": "建材營造",
-          "close": 100.0,
-          "ret5": 6.72,
-          "ret20": 9.29,
-          "ret60": 5.71,
-          "avg20_trading_value": 134481878,
-          "volume_value_ratio": 0.9,
-          "money_growth": 17.49,
-          "trend_score": 100,
-          "short_score": 76.4,
-          "swing_score": 85.8
-        },
-        {
-          "stock_id": "2501",
-          "stock_name": "國建",
-          "industry": "建材營造",
-          "close": 22.4,
-          "ret5": 3.94,
-          "ret20": 9.27,
-          "ret60": -0.67,
-          "avg20_trading_value": 45598665,
-          "volume_value_ratio": 0.86,
-          "money_growth": -6.12,
-          "trend_score": 100,
-          "short_score": 71.9,
-          "swing_score": 83.3
-        }
-      ]
-    },
-    "電機機械": {
-      "short": [
-        {
-          "stock_id": "4576",
-          "stock_name": "大銀微系統",
-          "industry": "電機機械",
-          "close": 233.0,
-          "ret5": 33.91,
-          "ret20": 39.52,
-          "ret60": -2.1,
-          "avg20_trading_value": 481273435,
-          "volume_value_ratio": 2.05,
-          "money_growth": 239.19,
-          "trend_score": 50,
-          "short_score": 100,
-          "swing_score": 94.0
-        }
-      ],
-      "swing": [
-        {
-          "stock_id": "4576",
-          "stock_name": "大銀微系統",
-          "industry": "電機機械",
-          "close": 233.0,
-          "ret5": 33.91,
-          "ret20": 39.52,
-          "ret60": -2.1,
-          "avg20_trading_value": 481273435,
-          "volume_value_ratio": 2.05,
-          "money_growth": 239.19,
-          "trend_score": 50,
-          "short_score": 100,
-          "swing_score": 94.0
-        }
-      ]
-    },
-    "通信網路": {
-      "short": [
-        {
-          "stock_id": "6416",
-          "stock_name": "瑞祺電通",
-          "industry": "通信網路",
-          "close": 123.0,
-          "ret5": 17.7,
-          "ret20": 26.41,
-          "ret60": 22.39,
-          "avg20_trading_value": 138900975,
-          "volume_value_ratio": 1.93,
-          "money_growth": 211.61,
-          "trend_score": 50,
-          "short_score": 97.2,
-          "swing_score": 88.9
-        }
-      ],
-      "swing": [
-        {
-          "stock_id": "6416",
-          "stock_name": "瑞祺電通",
-          "industry": "通信網路",
-          "close": 123.0,
-          "ret5": 17.7,
-          "ret20": 26.41,
-          "ret60": 22.39,
-          "avg20_trading_value": 138900975,
-          "volume_value_ratio": 1.93,
-          "money_growth": 211.61,
-          "trend_score": 50,
-          "short_score": 97.2,
-          "swing_score": 88.9
-        }
-      ]
-    },
-    "其他電子": {
-      "short": [
-        {
-          "stock_id": "2464",
-          "stock_name": "盟立",
-          "industry": "其他電子",
-          "close": 171.5,
-          "ret5": 27.04,
-          "ret20": 27.04,
-          "ret60": -18.72,
-          "avg20_trading_value": 1133062637,
-          "volume_value_ratio": 2.05,
-          "money_growth": 91.96,
-          "trend_score": 50,
-          "short_score": 100,
-          "swing_score": 75.7
-        }
-      ],
-      "swing": [
-        {
-          "stock_id": "2464",
-          "stock_name": "盟立",
-          "industry": "其他電子",
-          "close": 171.5,
-          "ret5": 27.04,
-          "ret20": 27.04,
-          "ret60": -18.72,
-          "avg20_trading_value": 1133062637,
-          "volume_value_ratio": 2.05,
-          "money_growth": 91.96,
-          "trend_score": 50,
-          "short_score": 100,
-          "swing_score": 75.7
-        }
-      ]
-    },
-    "電子零組件": {
-      "short": [
-        {
-          "stock_id": "3044",
-          "stock_name": "健鼎",
-          "industry": "電子零組件",
-          "close": 534.0,
-          "ret5": 10.44,
-          "ret20": 29.14,
-          "ret60": 9.31,
-          "avg20_trading_value": 2919223098,
-          "volume_value_ratio": 1.04,
-          "money_growth": 71.92,
-          "trend_score": 50,
-          "short_score": 80.5,
-          "swing_score": 82.6
-        }
-      ],
-      "swing": [
-        {
-          "stock_id": "3044",
-          "stock_name": "健鼎",
-          "industry": "電子零組件",
-          "close": 534.0,
-          "ret5": 10.44,
-          "ret20": 29.14,
-          "ret60": 9.31,
-          "avg20_trading_value": 2919223098,
-          "volume_value_ratio": 1.04,
-          "money_growth": 71.92,
-          "trend_score": 50,
-          "short_score": 80.5,
-          "swing_score": 82.6
-        }
-      ]
-    },
     "未分類": {
       "short": [
         {
@@ -608,6 +81,21 @@
           "swing_score": 78.4
         },
         {
+          "stock_id": "2464",
+          "stock_name": "盟立",
+          "industry": "未分類",
+          "close": 171.5,
+          "ret5": 27.04,
+          "ret20": 27.04,
+          "ret60": -18.72,
+          "avg20_trading_value": 1133062637,
+          "volume_value_ratio": 2.05,
+          "money_growth": 91.96,
+          "trend_score": 50,
+          "short_score": 100,
+          "swing_score": 75.7
+        },
+        {
           "stock_id": "7765",
           "stock_name": "中華資安",
           "industry": "未分類",
@@ -618,6 +106,51 @@
           "avg20_trading_value": 1084574324,
           "volume_value_ratio": 1.66,
           "money_growth": 4199.38,
+          "trend_score": 100,
+          "short_score": 100,
+          "swing_score": 100
+        },
+        {
+          "stock_id": "2471",
+          "stock_name": "資通",
+          "industry": "未分類",
+          "close": 74.8,
+          "ret5": 16.87,
+          "ret20": 45.53,
+          "ret60": 49.0,
+          "avg20_trading_value": 1026791669,
+          "volume_value_ratio": 1.49,
+          "money_growth": 2499.1,
+          "trend_score": 100,
+          "short_score": 100,
+          "swing_score": 100
+        },
+        {
+          "stock_id": "3701",
+          "stock_name": "大眾控",
+          "industry": "未分類",
+          "close": 65.2,
+          "ret5": 12.22,
+          "ret20": 36.97,
+          "ret60": 55.42,
+          "avg20_trading_value": 917004792,
+          "volume_value_ratio": 1.68,
+          "money_growth": 296.59,
+          "trend_score": 100,
+          "short_score": 100,
+          "swing_score": 100
+        },
+        {
+          "stock_id": "3029",
+          "stock_name": "零壹",
+          "industry": "未分類",
+          "close": 145.0,
+          "ret5": 29.46,
+          "ret20": 28.89,
+          "ret60": 30.04,
+          "avg20_trading_value": 754700082,
+          "volume_value_ratio": 1.41,
+          "money_growth": 228.86,
           "trend_score": 100,
           "short_score": 100,
           "swing_score": 100
@@ -638,6 +171,21 @@
           "swing_score": 98.9
         },
         {
+          "stock_id": "1477",
+          "stock_name": "聚陽",
+          "industry": "未分類",
+          "close": 270.0,
+          "ret5": 15.88,
+          "ret20": 25.87,
+          "ret60": 39.18,
+          "avg20_trading_value": 632582593,
+          "volume_value_ratio": 1.31,
+          "money_growth": 179.27,
+          "trend_score": 100,
+          "short_score": 100,
+          "swing_score": 100
+        },
+        {
           "stock_id": "6919",
           "stock_name": "康霈*",
           "industry": "未分類",
@@ -651,81 +199,6 @@
           "trend_score": 50,
           "short_score": 100,
           "swing_score": 72.2
-        },
-        {
-          "stock_id": "6957",
-          "stock_name": "裕慶-KY",
-          "industry": "未分類",
-          "close": 528.0,
-          "ret5": 34.35,
-          "ret20": 26.16,
-          "ret60": 140.55,
-          "avg20_trading_value": 251249364,
-          "volume_value_ratio": 1.33,
-          "money_growth": 24.17,
-          "trend_score": 100,
-          "short_score": 100,
-          "swing_score": 100
-        },
-        {
-          "stock_id": "2485",
-          "stock_name": "兆赫",
-          "industry": "未分類",
-          "close": 35.1,
-          "ret5": 21.66,
-          "ret20": 20.62,
-          "ret60": -15.01,
-          "avg20_trading_value": 239609174,
-          "volume_value_ratio": 2.64,
-          "money_growth": 240.52,
-          "trend_score": 50,
-          "short_score": 100,
-          "swing_score": 73.6
-        },
-        {
-          "stock_id": "6614",
-          "stock_name": "資拓宏宇",
-          "industry": "未分類",
-          "close": 49.6,
-          "ret5": 12.22,
-          "ret20": 56.22,
-          "ret60": 40.31,
-          "avg20_trading_value": 153560540,
-          "volume_value_ratio": 1.9,
-          "money_growth": 15322.05,
-          "trend_score": 75,
-          "short_score": 100,
-          "swing_score": 100
-        },
-        {
-          "stock_id": "8996",
-          "stock_name": "高力",
-          "industry": "未分類",
-          "close": 1220.0,
-          "ret5": 32.46,
-          "ret20": 3.39,
-          "ret60": -6.15,
-          "avg20_trading_value": 3602715712,
-          "volume_value_ratio": 0.83,
-          "money_growth": -51.31,
-          "trend_score": 50,
-          "short_score": 99.0,
-          "swing_score": 50.4
-        },
-        {
-          "stock_id": "3661",
-          "stock_name": "世芯-KY",
-          "industry": "未分類",
-          "close": 4050.0,
-          "ret5": 12.66,
-          "ret20": 43.11,
-          "ret60": -4.03,
-          "avg20_trading_value": 14623166080,
-          "volume_value_ratio": 1.13,
-          "money_growth": 86.05,
-          "trend_score": 75,
-          "short_score": 97.8,
-          "swing_score": 100
         }
       ],
       "swing": [
@@ -805,6 +278,21 @@
           "swing_score": 100
         },
         {
+          "stock_id": "9933",
+          "stock_name": "中鼎",
+          "industry": "未分類",
+          "close": 60.6,
+          "ret5": 12.01,
+          "ret20": 36.49,
+          "ret60": 50.0,
+          "avg20_trading_value": 1233300787,
+          "volume_value_ratio": 0.69,
+          "money_growth": 216.54,
+          "trend_score": 100,
+          "short_score": 96.3,
+          "swing_score": 100
+        },
+        {
           "stock_id": "7765",
           "stock_name": "中華資安",
           "industry": "未分類",
@@ -820,62 +308,47 @@
           "swing_score": 100
         },
         {
-          "stock_id": "2254",
-          "stock_name": "巨鎧精密-創",
+          "stock_id": "2471",
+          "stock_name": "資通",
           "industry": "未分類",
-          "close": 122.5,
-          "ret5": 10.86,
-          "ret20": 12.39,
-          "ret60": 97.58,
-          "avg20_trading_value": 356379340,
-          "volume_value_ratio": 0.94,
-          "money_growth": -3.9,
-          "trend_score": 100,
-          "short_score": 84.5,
-          "swing_score": 100
-        },
-        {
-          "stock_id": "6782",
-          "stock_name": "視陽",
-          "industry": "未分類",
-          "close": 337.5,
-          "ret5": 10.11,
-          "ret20": 22.95,
-          "ret60": 47.06,
-          "avg20_trading_value": 270796330,
-          "volume_value_ratio": 0.87,
-          "money_growth": 55.63,
-          "trend_score": 100,
-          "short_score": 88.1,
-          "swing_score": 100
-        },
-        {
-          "stock_id": "6957",
-          "stock_name": "裕慶-KY",
-          "industry": "未分類",
-          "close": 528.0,
-          "ret5": 34.35,
-          "ret20": 26.16,
-          "ret60": 140.55,
-          "avg20_trading_value": 251249364,
-          "volume_value_ratio": 1.33,
-          "money_growth": 24.17,
+          "close": 74.8,
+          "ret5": 16.87,
+          "ret20": 45.53,
+          "ret60": 49.0,
+          "avg20_trading_value": 1026791669,
+          "volume_value_ratio": 1.49,
+          "money_growth": 2499.1,
           "trend_score": 100,
           "short_score": 100,
           "swing_score": 100
         },
         {
-          "stock_id": "6614",
-          "stock_name": "資拓宏宇",
+          "stock_id": "3701",
+          "stock_name": "大眾控",
           "industry": "未分類",
-          "close": 49.6,
+          "close": 65.2,
           "ret5": 12.22,
-          "ret20": 56.22,
-          "ret60": 40.31,
-          "avg20_trading_value": 153560540,
-          "volume_value_ratio": 1.9,
-          "money_growth": 15322.05,
-          "trend_score": 75,
+          "ret20": 36.97,
+          "ret60": 55.42,
+          "avg20_trading_value": 917004792,
+          "volume_value_ratio": 1.68,
+          "money_growth": 296.59,
+          "trend_score": 100,
+          "short_score": 100,
+          "swing_score": 100
+        },
+        {
+          "stock_id": "3029",
+          "stock_name": "零壹",
+          "industry": "未分類",
+          "close": 145.0,
+          "ret5": 29.46,
+          "ret20": 28.89,
+          "ret60": 30.04,
+          "avg20_trading_value": 754700082,
+          "volume_value_ratio": 1.41,
+          "money_growth": 228.86,
+          "trend_score": 100,
           "short_score": 100,
           "swing_score": 100
         }
@@ -883,10 +356,12 @@
     }
   },
   "notes": [
-    "V2.0.1 ECC-inspired engineering standard: plan, research, test-first, implement, review, verify, record.",
-    "樣本少於5檔的產業標記為樣本不足，不應解讀為可靠的產業廣度排名。",
+    "V2.0.2 ECC-inspired engineering standard: plan, research, test-first, implement, review, verify, record.",
+    "產業少於5檔標記樣本不足；5至9檔標記低樣本觀察；10檔以上才列正式產業排名。",
     "產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。",
     "個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。",
-    "上市＋上櫃完整排名需先完成 TPEx 歷史日K建庫；目前上櫃個股不納入計分。"
+    "TPEx 歷史日K尚未完成官方端點與欄位驗證，因此上櫃資料不納入歷史評分；不得以當日快照替代歷史資料。",
+    "分類覆蓋率以本次實際評分股票為分母；官方分類來源與未分類數量均明確輸出。",
+    "成交金額成長率保留原始值供診斷，產業強度分數採有界值避免極端值主導。"
   ]
 }
