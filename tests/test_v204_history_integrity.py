@@ -18,13 +18,15 @@ class V204HistoryIntegrityTests(unittest.TestCase):
             {'end_date': '2026-12-03'}, '2026-12-09')
         self.assertEqual(report['status'], 'BLOCKED_STALE_ARCHIVE')
 
-    def test_missing_session_blocks_symbol(self):
+    def test_missing_session_excludes_symbol_without_blocking_archive(self):
         broken = dict(self.series)
         broken.pop(self.dates[-10])
         report = validate_history_integrity({'2330': broken, '2317': self.series},
             {'end_date': '2026-12-09'}, '2026-12-09')
-        self.assertEqual(report['status'], 'BLOCKED_SYMBOL_SESSION_GAPS')
+        self.assertEqual(report['status'], 'PASS')
         self.assertEqual(report['symbols_missing_sessions'], 1)
+        self.assertEqual(report['symbols_excluded_due_to_gaps'], 1)
+        self.assertIsNone(score_stock('2330', '台積電', '半導體', broken, '2026-12-09', report['required_sessions']))
 
     def test_complete_history_passes(self):
         report = validate_history_integrity({'2330': self.series},
