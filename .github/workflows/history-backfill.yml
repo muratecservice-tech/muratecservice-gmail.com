@@ -14,11 +14,6 @@ on:
           - "1"
           - "2"
           - "3"
-      rebuild_v2:
-        description: "Rebuild V2 rankings after archive completion (manual recovery)"
-        required: false
-        default: false
-        type: boolean
   schedule:
     # Run hourly. GitHub Actions cron uses UTC.
     - cron: "17 * * * *"
@@ -48,12 +43,12 @@ jobs:
           BATCH_INDEX: ${{ github.event_name == 'schedule' && 'auto' || inputs.batch_index || 'auto' }}
         run: python cloud_history.py
       - name: Commit completed historical shard
-        if: steps.history.outputs.result == 'published' || steps.history.outputs.result == 'complete' || steps.history.outputs.result == 'checkpointed' || steps.history.outputs.result == 'checkpointed_quota' || steps.history.outputs.result == 'checkpointed_error'
+        if: steps.history.outputs.result == 'published'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/history/
-          git diff --cached --quiet || git commit -m "chore: save TWSE resumable history checkpoint batch ${{ steps.history.outputs.batch }}"
+          git diff --cached --quiet || git commit -m "chore: add TWSE historical data batch ${{ steps.history.outputs.batch }}"
           git push
       - name: Rebuild canonical TOP 10 after history update
         if: steps.history.outputs.result == 'published' || steps.history.outputs.result == 'complete'
@@ -65,33 +60,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/ranking.json
           if git diff --cached --quiet; then echo "No ranking change"; else git commit -m "chore: publish canonical TWSE TOP10"; git push; fi
-      - name: Rebuild V2.0.6 sector strength and rankings
-        if: steps.history.outputs.result == 'complete' || (github.event_name == 'workflow_dispatch' && inputs.rebuild_v2 && steps.history.outputs.result == 'already_complete')
-        run: python engines/build_sector_rankings_v2.py
-      - name: Publish V2.0.6 sector data and integrity report
-        if: steps.history.outputs.result == 'complete' || (github.event_name == 'workflow_dispatch' && inputs.rebuild_v2)
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/v2/sector_rankings.json data/v2/history_integrity_report.json
-          if git diff --cached --quiet; then
-            echo "No V2.0.5 sector data change"
-          else
-            git commit -m "chore: publish V2.0.5 sector rankings after history validation"
-            git push
-          fi
       - name: Report quota wait
-        if: steps.history.outputs.result == 'quota_wait' || steps.history.outputs.result == 'checkpointed_quota'
-        run: echo "FinMind quota reached. Saved checkpoint chunks remain committed; the next hourly run resumes from the next unfinished chunk."
-      - name: Report checkpoint progress
-        if: steps.history.outputs.result == 'checkpointed'
-        run: echo "Checkpoint chunks committed. The next scheduled run resumes from the next unfinished chunk."
-      - name: Report checkpointed request error
-        if: steps.history.outputs.result == 'checkpointed_error'
-        run: echo "Earlier checkpoint chunks were preserved. The next scheduled run retries the failed chunk."
-      - name: Report already complete
-        if: steps.history.outputs.result == 'already_complete'
-        run: echo "All TWSE historical batches are already complete; no rebuild was requested."
+        if: steps.history.outputs.result == 'quota_wait'
+        run: echo "FinMind hourly quota is not available yet. The next hourly schedule will retry automatically."
       - name: Report completion
         if: steps.history.outputs.result == 'complete'
         run: echo "All TWSE historical batches are complete."
