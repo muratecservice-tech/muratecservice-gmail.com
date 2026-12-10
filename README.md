@@ -74,3 +74,7 @@ See `README_V204_HISTORY_INTEGRITY.md` for incremental shard refresh, strict ses
 
 ## V2.0.5 Historical Integrity
 See `README_V205_HISTORY_INTEGRITY.md` for the shard verification and fail-closed completion rules.
+
+
+## V2.0.6 Resumable Historical Backfill
+See `V2.0.6_CHANGELOG.md` for 50-stock checkpoint chunks, resumable quota handling, target-date freezing, and strict final shard publication.
