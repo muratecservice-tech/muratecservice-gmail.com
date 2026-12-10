@@ -1,4 +1,4 @@
-name: Taiwan Stock AI Dashboard V2.0.4 - Strict Historical Data Integrity
+name: Taiwan Stock AI Dashboard V2.0.5 - Strict Historical Data Integrity
 on:
   schedule:
     - cron: '10 9 * * 1-5' # 17:10 Taiwan time; official post-close data may be delayed
@@ -25,7 +25,7 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_*.py' -v
       - name: Fetch and validate official TWSE and TPEx snapshots
         run: python engines/v2_market_data.py --min-rows 300 --min-avg-value 30000000
-      - name: Build V2.0.4 rankings with strict history integrity gate
+      - name: Build V2.0.5 rankings with strict history integrity gate
         env:
           V2_FETCH_CLASSIFICATION: "1"
         run: python engines/build_sector_rankings_v2.py
@@ -37,6 +37,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No V2 phase-1 data change"
           else
-            git commit -m "chore: publish selection engine V2.0.4 strict history integrity"
+            git commit -m "chore: publish selection engine V2.0.5 strict history integrity"
             git push
           fi
