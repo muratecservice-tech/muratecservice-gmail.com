@@ -1,64 +1,42 @@
-
-name: Taiwan Stock AI Dashboard V2.0.2 - Quality Upgrade
-
+name: Taiwan Stock AI Dashboard V2.0.4 - Strict Historical Data Integrity
 on:
   schedule:
-    # Taiwan time 17:10, Monday-Friday (UTC 09:10)
-    - cron: '10 9 * * 1-5'
+    - cron: '10 9 * * 1-5' # 17:10 Taiwan time; official post-close data may be delayed
   workflow_dispatch:
-
 permissions:
   contents: write
-
 concurrency:
   group: selection-engine-v2-phase1
   cancel-in-progress: false
-
 jobs:
   build-v2-market-data:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Setup Python
-        uses: actions/setup-python@v6
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-
-      - name: Install dependencies
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-
-      - name: Run all offline and quality tests
-        run: |
-          python -m unittest discover -s tests -p 'test_*.py' -v
-
+          python -m pip install requests
+      - name: Run offline schema and validation tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
       - name: Fetch and validate official TWSE and TPEx snapshots
-        run: |
-          python engines/v2_market_data.py --min-rows 300 --min-avg-value 30000000
-
-      - name: Build V2.0.2 industry strength and rankings
+        run: python engines/v2_market_data.py --min-rows 300 --min-avg-value 30000000
+      - name: Build V2.0.4 rankings with strict history integrity gate
         env:
           V2_FETCH_CLASSIFICATION: "1"
-        run: |
-          python engines/build_sector_rankings_v2.py
-
-      - name: Publish V2 data only
+        run: python engines/build_sector_rankings_v2.py
+      - name: Publish V2 data only (V1.9.9 ranking outputs remain untouched)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add data/v2/latest_market.json \
-                  data/v2/universe.json \
-                  data/v2/validation_report.json \
-                  data/v2/sector_rankings.json
-
+          git add data/v2/latest_market.json data/v2/universe.json data/v2/validation_report.json data/v2/sector_rankings.json data/v2/history_integrity_report.json
           if git diff --cached --quiet; then
-            echo "V2.0.2 data unchanged"
+            echo "No V2 phase-1 data change"
           else
-            git commit -m "chore: publish selection engine V2.0.2"
+            git commit -m "chore: publish selection engine V2.0.4 strict history integrity"
             git push
           fi
