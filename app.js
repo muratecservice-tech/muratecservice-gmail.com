@@ -534,26 +534,76 @@ async function loadIndustry3YHistory(){
 }
 const V2_SECTOR_PATH='./data/v2/sector_rankings.json';
 let v2SectorModel=null;
+function v2AllStocks(mode='short'){
+ if(!v2SectorModel?.stocks_by_industry)return [];
+ const out=[];
+ for(const [industry,pack] of Object.entries(v2SectorModel.stocks_by_industry)){
+  if(industry==='未分類')continue;
+  for(const x of (pack?.[mode]||[]))out.push({...x,industry});
+ }
+ const scoreKey=mode==='short'?'short_score':'swing_score';
+ const seen=new Set();
+ return out.filter(x=>{const k=String(x.stock_id);if(seen.has(k))return false;seen.add(k);return true})
+  .sort((a,b)=>(Number(b[scoreKey])||0)-(Number(a[scoreKey])||0)||(Number(b.avg20_trading_value)||0)-(Number(a.avg20_trading_value)||0)).slice(0,10);
+}
+function v2RenderStocks(rows,mode='short',compact=false){
+ if(!rows.length)return '<div class="empty">目前沒有可顯示的已分類股票。請先確認官方產業分類資料成功載入。</div>';
+ return `<div class="v2-stock-table">${rows.map((x,i)=>`<div class="v2-stock-row"><span class="v2-stock-rank">${i+1}</span><div class="v2-stock-name"><b>${escapeHtml(x.stock_name||'')}</b><small>${escapeHtml(x.stock_id||'')} · ${escapeHtml(x.industry||'')}</small></div><div class="v2-stock-price"><b>${fmt(x.close,2)}</b><small>5日 ${pctText(x.ret5)} · 20日 ${pctText(x.ret20)}</small></div><div class="v2-stock-score"><b>${fmt(mode==='short'?x.short_score:x.swing_score,1)}</b><small>${mode==='short'?'短線分數':'波段分數'}</small></div></div>`).join('')}</div>`;
+}
 function renderV2SectorMembers(){
- const select=$('v2SectorSelect'),mode=$('v2SectorMode'),host=$('v2SectorStocks');if(!select||!mode||!host||!v2SectorModel)return;
- const industry=select.value||v2SectorModel.sector_ranking?.[0]?.industry;const pack=v2SectorModel.stocks_by_industry?.[industry];
+ const select=$('v2SectorSelect'),mode=$('v2SectorMode'),host=$('v2SectorStocks');
+ if(!select||!mode||!host||!v2SectorModel)return;
+ const industry=select.value||select.options[0]?.value;
+ const pack=v2SectorModel.stocks_by_industry?.[industry];
  const rows=pack?.[mode.value]||[];
- host.innerHTML=rows.length?`<table class="global-table"><thead><tr><th>排名</th><th>股票</th><th>收盤</th><th>5日</th><th>20日</th><th>60日</th><th>20日均成交金額</th><th>${mode.value==='short'?'短線':'波段'}分數</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td><b>${escapeHtml(x.stock_name)}</b><div class="global-note">${escapeHtml(x.stock_id)}</div></td><td>${fmt(x.close,2)}</td><td class="${pctClass(x.ret5)}">${pctText(x.ret5)}</td><td class="${pctClass(x.ret20)}">${pctText(x.ret20)}</td><td class="${pctClass(x.ret60)}">${pctText(x.ret60)}</td><td>${fmt(x.avg20_trading_value,0)}</td><td><b>${fmt(mode.value==='short'?x.short_score:x.swing_score,1)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="empty">此類股目前沒有符合歷史資料與20日流動性條件的個股。</div>';
+ host.innerHTML=rows.length?`<table class="global-table"><thead><tr><th>排名</th><th>股票</th><th>收盤</th><th>5日</th><th>20日</th><th>60日</th><th>20日均成交金額</th><th>${mode.value==='short'?'短線':'波段'}分數</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td><b>${escapeHtml(x.stock_name)}</b><div class="global-note">${escapeHtml(x.stock_id)}</div></td><td>${fmt(x.close,2)}</td><td class="${pctClass(x.ret5)}">${pctText(x.ret5)}</td><td class="${pctClass(x.ret20)}">${pctText(x.ret20)}</td><td class="${pctClass(x.ret60)}">${pctText(x.ret60)}</td><td>${fmt(x.avg20_trading_value,0)}</td><td><b>${fmt(mode.value==='short'?x.short_score:x.swing_score,1)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="empty">此產業目前沒有符合歷史資料與流動性條件的個股。</div>';
+}
+function renderV2Dashboard(){
+ const d=v2SectorModel;if(!d)return;
+ const c=d.coverage||{},rankings=(d.sector_ranking||[]).filter(x=>x.industry!=='未分類');
+ const pct=Number(c.classification_coverage_pct||0);
+ const set=(id,val)=>{const el=$(id);if(el)el.textContent=val};
+ set('v2TradeDate',d.trade_date||'—');set('v2ScoredCount',Number(c.twse_scored_stocks||0).toLocaleString());
+ set('v2CoveragePct',`${pct.toFixed(1)}%`);set('v2TpexStatus',c.tpex_historical_scoring==='pending'?'待整合':'已納入');
+ const quality=$('v2QualitySummary');
+ if(quality)quality.innerHTML=`<div class="v2-quality-line"><span>分類來源</span><b>${escapeHtml(c.classification_source||'未提供')}</b></div><div class="v2-quality-line"><span>已分類股票</span><b>${Number(c.classified_stock_count||0).toLocaleString()} / ${Number(c.twse_scored_stocks||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>未分類股票</span><b>${Number(c.unclassified_stock_count||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>上櫃歷史評分</span><b>${escapeHtml(c.tpex_historical_scoring||'unknown')}</b></div><span class="v2-status-pill ${pct>=90?'good':'warn'}">${pct>=90?'分類覆蓋率達標':'分類覆蓋率不足，產業排名暫不完整'}</span>`;
+ const home=$('v2HomeIndustries'),industryTable=$('v2IndustryTable');
+ const industryRows=rankings.filter(x=>Number(x.stock_count)>=5);
+ const industryHtml=industryRows.length?`<div class="v2-industry-table">${industryRows.slice(0,8).map((x,i)=>`<div class="v2-industry-row"><span class="v2-stock-rank">${i+1}</span><b>${escapeHtml(x.industry)}</b><div class="v2-industry-meter"><i style="width:${Math.max(0,Math.min(100,Number(x.strength)||0))}%"></i></div><strong>${fmt(x.strength,1)}</strong><small>${Number(x.stock_count)} 檔 · ${escapeHtml(x.status||'')}</small></div>`).join('')}</div>`:'<div class="v2-alert"><b>尚無可用的正式產業排名</b><p>目前沒有至少 5 檔且已完成分類的產業。請先修復官方分類資料來源；系統不會將「未分類」當作真正產業。</p></div>';
+ if(home)home.innerHTML=industryHtml;if(industryTable)industryTable.innerHTML=industryHtml;
+ const meta=`資料日 ${d.trade_date||'—'}｜已評分上市 ${Number(c.twse_scored_stocks||0).toLocaleString()} 檔｜分類覆蓋 ${pct.toFixed(1)}%｜正式產業 ${industryRows.length} 組`;
+ set('v2IndustryMeta',meta);set('v2MarketMeta',`資料日 ${d.trade_date||'—'}｜目前僅上市歷史評分`);
+ const short=v2AllStocks('short'),swing=v2AllStocks('swing');
+ if($('v2HomeShort'))$('v2HomeShort').innerHTML=v2RenderStocks(short,'short',true);
+ if($('v2HomeSwing'))$('v2HomeSwing').innerHTML=v2RenderStocks(swing,'swing',true);
+ const select=$('v2SectorSelect');
+ if(select){
+  const prior=select.value;
+  select.innerHTML=industryRows.map(x=>`<option value="${escapeHtml(x.industry)}">${escapeHtml(x.industry)}（${x.stock_count}檔）</option>`).join('');
+  if(prior&&industryRows.some(x=>x.industry===prior))select.value=prior;
+  select.onchange=renderV2SectorMembers;
+ }
+ if($('v2SectorMode'))$('v2SectorMode').onchange=renderV2SectorMembers;
+ renderV2SectorMembers();
+ const marketRows=$('v2MarketTable'),mode=$('v2MarketMode')?.value||'short';
+ if(marketRows)marketRows.innerHTML=v2RenderStocks(mode==='short'?short:swing,mode);
+ const cov=$('v2MarketCoverage');
+ if(cov)cov.innerHTML=`<div class="v2-quality-line"><span>上市歷史評分股票</span><b>${Number(c.twse_scored_stocks||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>上櫃當日快照</span><b>${Number(c.tpex_current_snapshot_rows||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>上櫃歷史評分</span><b>${escapeHtml(c.tpex_historical_scoring||'pending')}</b></div><div class="v2-quality-line"><span>資料狀態</span><b>${escapeHtml(d.status||'unknown')}</b></div><p>${escapeHtml(c.note||'')}</p>`;
+ const q=$('v2IndustryQuality');if(q)q.textContent=`分類來源：${c.classification_source||'未提供'}；分類覆蓋率 ${pct.toFixed(1)}%。未分類股票僅供資料診斷，不納入正式產業強度排名。`;
 }
 async function loadV2SectorRankings(){
- const meta=$('v2SectorMeta'),table=$('v2SectorStrength'),select=$('v2SectorSelect'),coverage=$('v2SectorCoverage');if(!meta||!table||!select)return;
  try{
-  const r=await fetch(V2_SECTOR_PATH+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('V2.0 類股排名檔尚未建立');
-  const d=await r.json();if(!Array.isArray(d.sector_ranking))throw Error('類股排名資料格式不正確');v2SectorModel=d;
-  meta.textContent=`資料日：${d.trade_date}｜符合條件個股：${Number(d.coverage?.twse_scored_stocks||0).toLocaleString()} 檔｜類股：${d.sector_ranking.length} 組｜20日均成交金額門檻：NT$${Number(d.filters?.minimum_20d_average_trading_value_twd||30000000).toLocaleString()}`;
-  table.innerHTML=`<table class="global-table"><thead><tr><th>排名</th><th>類股</th><th>強度</th><th>上漲廣度</th><th>相對強度20日</th><th>成交金額成長</th><th>均線趨勢</th><th>成分股</th><th>狀態</th></tr></thead><tbody>${d.sector_ranking.map((x,i)=>`<tr><td>${i+1}</td><td><b>${escapeHtml(x.industry)}</b></td><td><b>${fmt(x.strength,1)}</b><div class="global-bar"><i style="width:${Math.max(0,Math.min(100,x.strength))}%"></i></div></td><td>${fmt(x.up_breadth_pct,1)}%</td><td class="${pctClass(x.relative_strength_20d)}">${pctText(x.relative_strength_20d)}</td><td class="${pctClass(x.avg_money_growth_pct)}">${pctText(x.avg_money_growth_pct)}</td><td>${fmt(x.trend_pct,1)}%</td><td>${x.stock_count}</td><td>${escapeHtml(x.status)}</td></tr>`).join('')}</tbody></table>`;
-  select.innerHTML=d.sector_ranking.map(x=>`<option value="${escapeHtml(x.industry)}">${escapeHtml(x.industry)}（${x.stock_count}檔）</option>`).join('');
-  select.onchange=renderV2SectorMembers;$('v2SectorMode').onchange=renderV2SectorMembers;renderV2SectorMembers();
-  coverage.textContent=(d.coverage?.note||'')+' '+(d.notes||[]).join(' ');
- }catch(e){meta.textContent=e.message;table.innerHTML='<div class="empty">尚無 V2.0 類股強度資料</div>';if(coverage)coverage.textContent='請先執行 V2.0 類股排名 GitHub Actions。'}
+  const r=await fetch(V2_SECTOR_PATH+'?v='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw Error(`V2 產業排名讀取失敗（HTTP ${r.status}）`);
+  const d=await r.json();if(!Array.isArray(d.sector_ranking)||!d.coverage)throw Error('V2 排名資料格式不正確');
+  v2SectorModel=d;renderV2Dashboard();
+ }catch(e){
+  ['v2QualitySummary','v2HomeIndustries','v2HomeShort','v2HomeSwing','v2IndustryTable','v2SectorStocks','v2MarketTable'].forEach(id=>{const el=$(id);if(el)el.innerHTML=`<div class="empty">${escapeHtml(e.message)}；請確認 data/v2/sector_rankings.json 已發布。</div>`});
+  const meta=$('v2IndustryMeta');if(meta)meta.textContent=e.message;
+ }
 }
 async function renderGlobalDashboard(){renderTWIndustry();renderIndustryHistory();await Promise.all([loadUSMarket(),loadIndustryStrengthModel(),loadFullMarketAssessment(),loadIndustry3YHistory(),loadV2SectorRankings()])}
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'});if(view==='global'){renderGlobalDashboard()}if(view==='backtest'){loadIndustry3YHistory()}if(view==='chart'){requestAnimationFrame(()=>{const requested=String(window.__chartRequestedStockId||'');const sel=$('chartStockSelect');if(requested&&sel&&[...sel.options].some(o=>o.value===requested))sel.value=requested;const sid=requested||(sel?.value||'');if(sid)drawChart(sid)})}}
+function nav(view){if(view==='v2home'||view==='v2industry'||view==='v2market')loadV2SectorRankings();document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'});if(view==='global'){renderGlobalDashboard()}if(view==='backtest'){loadIndustry3YHistory()}if(view==='chart'){requestAnimationFrame(()=>{const requested=String(window.__chartRequestedStockId||'');const sel=$('chartStockSelect');if(requested&&sel&&[...sel.options].some(o=>o.value===requested))sel.value=requested;const sid=requested||(sel?.value||'');if(sid)drawChart(sid)})}}
 
 if($('addWatchBtn'))$('addWatchBtn').onclick=addWatchStock;
 if($('customEvaluateBtn'))$('customEvaluateBtn').onclick=()=>evaluateCustomStock($('customStockInput').value);
@@ -562,12 +612,12 @@ if($('supabaseSaveBtn'))$('supabaseSaveBtn').onclick=async()=>{const c=supaCfg()
 if($('supabaseLoginBtn'))$('supabaseLoginBtn').onclick=async()=>{try{const c=supaCfg();localStorage.setItem('twstock_supa_config',JSON.stringify(c));await setKV('supabase_config',c);const email=$('supabaseEmail').value.trim(),password=$('supabasePassword').value;if(!email||!password)throw Error('請輸入 Email 與密碼');const r=await fetch(c.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const j=await r.json();if(!r.ok)throw Error(j.msg||j.message||'登入失敗');await setKV('supabase_session',j);await pullWatchFromCloud();$('supabaseMsg').textContent='登入成功，追蹤清單已同步。';toast('雲端登入成功')}catch(e){$('supabaseMsg').textContent='登入／同步失敗：'+e.message}};
 if($('supabaseLogoutBtn'))$('supabaseLogoutBtn').onclick=async()=>{await setKV('supabase_session',{});$('supabaseMsg').textContent='已登出；本機追蹤清單保留。'};
 
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>nav(b.dataset.view));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>nav(b.dataset.goto));
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>nav(b.dataset.view));if($('v2MarketMode'))$('v2MarketMode').onchange=()=>renderV2Dashboard();document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>nav(b.dataset.goto));
 $('scanBtn').onclick=async()=>{scanRows=analyzeAll();await syncCloudRanking({silent:false});renderRank();if(cloudRank?.status==='ready')$('scanMsg').textContent=`GitHub 共用排名：${cloudRank.trade_date}｜手機與電腦共用同一份 TOP 10。`;else $('scanMsg').textContent=`雲端共用排名尚未就緒；本機可分析 ${scanRows.length} 檔，暫時顯示本機排名。`;await notifyImportant();toast('股票掃描完成')};$('exportRank').onclick=()=>{const r=rankingRows(rankMode);csvOut(r.map(({_rows,...x})=>x),`V194_TWSE_${rankMode}_TOP10.csv`)};document.querySelectorAll('[data-rank-mode]').forEach(b=>b.onclick=()=>{rankMode=b.dataset.rankMode;renderRank()});$('evaluateBtn').onclick=()=>showEntry(stockId($('entrySearch').value));$('drawChartBtn').onclick=()=>{const sid=$('chartStockSelect').value;if(sid)drawChart(sid);else toast('請先同步行情並產生 TOP 10 排名')};$('chartStockSelect').onchange=()=>{const sid=$('chartStockSelect').value;if(sid)requestAnimationFrame(()=>drawChart(sid))};$('chartRange').onchange=()=>{const sid=$('chartStockSelect').value;if(sid)requestAnimationFrame(()=>drawChart(sid))};$('chartHorizon').onchange=()=>{const sid=$('chartStockSelect').value;if(sid)requestAnimationFrame(()=>drawChart(sid))};window.addEventListener('resize',()=>{if(document.getElementById('view-chart')?.classList.contains('active')){const sid=$('chartStockSelect')?.value;if(sid)requestAnimationFrame(()=>drawChart(sid))}});$('runBacktest').onclick=executeBacktest;$('kdBtBtn').onclick=runKdBacktest;$('kdScanBtn').onclick=()=>{const c=$('kdCondition').value,f=Number($('kdRsi').value)||0,rows=[];for(const [sid,d] of groupStocks()){if(d.length<65)continue;const x=calc(d),r=x.at(-1),p=x.at(-2);if(r.RSI<f)continue;if(c==='golden'&&!r.KD_GOLDEN)continue;if(c==='death'&&!r.KD_DEATH)continue;if(c==='above'&&r.K<=r.D)continue;rows.push({股票:r.stock_name,代號:sid,日期:r.date,收盤:fmt(r.close),K:fmt(r.K),D:fmt(r.D),RSI:fmt(r.RSI)})}$('kdResult').innerHTML=rows.length?table(rows,Object.keys(rows[0])):'沒有符合條件的股票。'};$('reportBtn').onclick=()=>renderReport(stockId($('reportSearch').value));$('chipBtn').onclick=()=>renderOtherDataset(stockId($('chipSearch').value),['TaiwanStockInstitutionalInvestorsBuySell','TaiwanStockMarginPurchaseShortSale'],'chipResult');$('fundBtn').onclick=()=>renderOtherDataset(stockId($('fundSearch').value),['TaiwanStockMonthRevenue','TaiwanStockFinancialStatements','TaiwanStockPER'],'fundResult');
 $('notifyBtn').onclick=async()=>{if(!('Notification'in window)){$('notifyMsg').textContent='此瀏覽器不支援通知。';return}const p=await Notification.requestPermission();$('notifyMsg').textContent=p==='granted'?'更新完成通知已啟用。':'尚未取得通知權限。';toast($('notifyMsg').textContent)};$('cloudSyncBtn').onclick=()=>syncCloudData();if($('marketStatusRefresh'))$('marketStatusRefresh').onclick=async()=>{const b=$('marketStatusRefresh');b.disabled=true;b.textContent='同步中…';try{await syncCloudData();await loadMarketStatus()}finally{b.disabled=false;b.textContent='檢查／同步更新'}};$('historySyncBtn').onclick=syncCloudHistory;if($('saveTokenBtn'))$('saveTokenBtn').onclick=async()=>{await setKV('finmind_token',$('finmindToken').value.trim());$('apiMsg').textContent='Token 已儲存在此手機瀏覽器。';toast('Token 已保存')};if($('testApiBtn'))$('testApiBtn').onclick=()=>{$('apiMsg').textContent='V1.6.7 已改由 GitHub Actions 雲端下載歷史資料；手機端不再直接呼叫 FinMind，請使用「下載／同步已完成的歷史日 K」。'};$('updateUniverseBtn').onclick=()=>{$('updateMsg').textContent='V1.6.7 請使用雲端每日快照與歷史建庫，不建議由手機瀏覽器直接呼叫 FinMind。';toast('請使用雲端資料流程')};$('updatePricesBtn').onclick=()=>{$('updateMsg').textContent='手機端直連 FinMind 已停用；請先在 GitHub Actions 完成歷史批次，再按上方「下載／同步已完成的歷史日 K」。';toast('請使用雲端歷史建庫')};$('stopUpdateBtn').onclick=()=>{updateStop=true;$('updateMsg').textContent='已要求停止；目前請求完成後停止，進度已保存。'};
 $('importCsvBtn').onclick=async()=>{const f=$('csvFile').files[0];if(!f){toast('請先選擇 CSV');return}try{const active=(await getAll('universe')).filter(x=>x.market_type==='twse'),ids=new Set(active.map(x=>String(x.stock_id))),nameMap=new Map(active.map(x=>[String(x.stock_id),x.stock_name]));if(!ids.size)throw Error('請先同步 TWSE 上市股票清單');const parsed=csvParse(await f.text()).map(normRow).filter(r=>ids.has(String(r.stock_id))&&r.date&&[r.open,r.high,r.low,r.close].every(v=>Number.isFinite(v)&&v>0));if(!parsed.length)throw Error('CSV 沒有符合目前 TWSE 上市股票清單的資料；上櫃及其他市場資料不會匯入');parsed.forEach(r=>{r.stock_name=nameMap.get(String(r.stock_id))||r.stock_name});await bulkPut('prices',parsed);$('dataMsg').textContent=`成功匯入 ${parsed.length} 根日K；僅接受 TWSE 上市股票，已排除上櫃資料。`;await refreshUI();toast('上市股票 CSV 匯入完成')}catch(e){$('dataMsg').textContent='匯入失敗：'+e.message}};
 $('exportBackupBtn').onclick=async()=>{const obj={version:'1.6.5',exported_at:new Date().toISOString(),stores:{}};for(const s of STORES)obj.stores[s]=await getAll(s);download(new Blob([JSON.stringify(obj)],{type:'application/json'}),'tw_stock_ai_v165_phone_backup.json')};$('importBackupBtn').onclick=async()=>{const f=$('backupFile').files[0];if(!f)return toast('請先選擇備份檔');try{const o=JSON.parse(await f.text());for(const s of STORES)if(o.stores?.[s])await bulkPut(s,o.stores[s]);await refreshUI();toast('備份還原完成')}catch(e){toast('備份檔格式錯誤：'+e.message)}};$('exportCsvBtn').onclick=async()=>csvOut(await getAll('prices'),'tw_stock_ai_all_prices.csv');$('clearDataBtn').onclick=async()=>{if(!confirm('確定清除本機所有股票資料、Token、掃描及回測紀錄？請先匯出備份。'))return;for(const s of STORES)await delAll(s);await refreshUI();toast('本機資料已清除')};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').classList.remove('hidden')});$('installBtn').onclick=async()=>{if(installPrompt){installPrompt.prompt();installPrompt=null}};
-(async()=>{await openDB();await setupSupaUi();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);const t=await getToken();if(t&&$('finmindToken'))$('finmindToken').value=t;await refreshUI();await loadMarketStatus();$('rankTable').innerHTML='<div class="empty">正在載入 GitHub 共用排名…</div>';await syncCloudRanking({silent:true});startCloudAutoSync();setInterval(()=>{const view=$('view-market');if(view&&view.classList.contains('active')&&isTaiwanTradingSession()){const rows=rankingRows(rankMode);refreshRankLiveQuotes(rows,rankMode)}},60000);})();
+(async()=>{await openDB();await setupSupaUi();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);const t=await getToken();if(t&&$('finmindToken'))$('finmindToken').value=t;await refreshUI();await loadMarketStatus();await loadV2SectorRankings();$('rankTable').innerHTML='<div class="empty">正在載入 GitHub 共用排名…</div>';await syncCloudRanking({silent:true});startCloudAutoSync();setInterval(()=>{const view=$('view-market');if(view&&view.classList.contains('active')&&isTaiwanTradingSession()){const rows=rankingRows(rankMode);refreshRankLiveQuotes(rows,rankMode)}},60000);})();
 
 if($('usRefreshBtn'))$('usRefreshBtn').onclick=loadUSMarket;

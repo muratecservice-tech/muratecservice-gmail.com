@@ -2,18 +2,45 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#14243a"><meta name="description" content="台股 AI 智慧投資儀表板 V1.9.15.2 手機與桌面雙介面｜GitHub 雲端更新、上市股票 TOP 10">
+  <meta name="theme-color" content="#14243a"><meta name="description" content="台股 AI 智慧投資儀表板 V2.0.3｜產業強度、全市場選股、短線與波段分析">
   <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
-  <title>台股 AI 智慧投資｜V1.9.15.2 美股更新修正版</title>
+  <title>台股 AI 智慧投資｜V2.0.3 全市場版</title>
 </head>
 <body>
-<header class="topbar"><div><div class="eyebrow">PERSONAL STOCK WORKSTATION</div><h1>台股 AI 智慧投資</h1><p id="subtitle">V1.9.15.2 美股更新修正版｜TOP 10・自選評估・個人追蹤</p></div><button id="installBtn" class="ghost hidden">安裝</button></header>
+<header class="topbar"><div><div class="eyebrow">PERSONAL STOCK WORKSTATION</div><h1>台股 AI 智慧投資</h1><p id="subtitle">V2.0.3 全市場版｜產業強度・短線波段・個股評估</p></div><button id="installBtn" class="ghost hidden">安裝</button></header>
 <section class="status-strip"><span id="dataStatus">本機資料庫尚未建立</span><span id="todayLabel"></span></section>
 <nav class="tabs" id="tabs">
- <button class="tab active" data-view="home">總覽</button><button class="tab" data-view="market">全市場</button><button class="tab" data-view="entry">進場決策</button><button class="tab" data-view="chart">K線工作台</button><button class="tab" data-view="watchlist">我的追蹤</button><button class="tab" data-view="backtest">三年回測</button><button class="tab" data-view="more">其他分析</button><button class="tab" data-view="global">美股／產業輪動</button><button class="tab" data-view="settings">設定</button>
+ <button class="tab active" data-view="v2home">V2 總覽</button><button class="tab" data-view="v2industry">產業強度</button><button class="tab" data-view="v2market">全市場 V2</button><button class="tab" data-view="home">舊版總覽</button><button class="tab" data-view="market">舊版 TOP 10</button><button class="tab" data-view="entry">進場決策</button><button class="tab" data-view="chart">K線工作台</button><button class="tab" data-view="watchlist">我的追蹤</button><button class="tab" data-view="backtest">三年回測</button><button class="tab" data-view="more">其他分析</button><button class="tab" data-view="global">美股／產業輪動</button><button class="tab" data-view="settings">設定</button>
 </nav>
 <main>
-<section class="view active" id="view-home">
+<section class="view active v2-view" id="view-v2home">
+ <div class="v2-hero"><div><span class="v2-kicker">PERSONAL STOCK WORKSTATION · V2</span><h2>全市場產業與選股決策</h2><p>以已驗證的市場資料建立產業強度、短線與波段觀察；資料不足時明確標示，不以推測補值。</p><div class="v2-hero-actions"><button class="v2-primary" data-goto="v2industry">查看產業強度</button><button class="v2-secondary" data-goto="v2market">查看全市場排名</button></div></div><div class="v2-hero-mark">V2</div></div>
+ <div class="v2-metrics">
+  <article class="v2-metric"><span>資料交易日</span><strong id="v2TradeDate">讀取中</strong></article>
+  <article class="v2-metric"><span>上市歷史評分</span><strong id="v2ScoredCount">—</strong></article>
+  <article class="v2-metric"><span>產業分類覆蓋率</span><strong id="v2CoveragePct">—</strong></article>
+  <article class="v2-metric"><span>上櫃歷史評分</span><strong id="v2TpexStatus">待整合</strong></article>
+ </div>
+ <div class="v2-grid">
+  <article class="v2-panel v2-panel-wide"><div class="v2-panel-head"><div><span class="v2-kicker-dark">INDUSTRY MOMENTUM</span><h3>產業強度排名</h3></div><button class="v2-link" data-goto="v2industry">完整排名 →</button></div><div id="v2HomeIndustries" class="v2-industry-list"><div class="empty">等待 V2 產業資料</div></div></article>
+  <article class="v2-panel"><div class="v2-panel-head"><div><span class="v2-kicker-dark">DATA QUALITY</span><h3>資料品質狀態</h3></div></div><div id="v2QualitySummary" class="v2-quality"><div class="empty">讀取資料品質報告…</div></div></article>
+  <article class="v2-panel"><div class="v2-panel-head"><div><span class="v2-kicker-dark">SHORT-TERM WATCH</span><h3>短線觀察 TOP 10</h3></div><button class="v2-link" data-goto="v2market">更多 →</button></div><div id="v2HomeShort" class="v2-stock-list"><div class="empty">等待個股排名</div></div></article>
+  <article class="v2-panel"><div class="v2-panel-head"><div><span class="v2-kicker-dark">SWING WATCH</span><h3>波段觀察 TOP 10</h3></div><button class="v2-link" data-goto="v2market">更多 →</button></div><div id="v2HomeSwing" class="v2-stock-list"><div class="empty">等待個股排名</div></div></article>
+ </div>
+ <p class="v2-disclaimer">資料說明：V2 排名依 data/v2/sector_rankings.json 產出；未分類股票不代表沒有產業，而是目前分類資料未成功對應。上櫃歷史評分在完成歷史日 K 驗證前不與上市混排。</p>
+</section>
+<section class="view v2-view" id="view-v2industry">
+ <div class="v2-page-head"><span class="v2-kicker-dark">INDUSTRY STRENGTH</span><h2>產業強度與產業內排名</h2><p>依上漲廣度、20日相對強度、成交金額成長、均線趨勢及個股評分計算。僅顯示有足夠分類資料的產業。</p></div>
+ <div class="v2-panel"><div class="v2-panel-head"><h3>產業排名</h3><span id="v2IndustryMeta" class="v2-muted">讀取中</span></div><div id="v2IndustryTable" class="table-wrap"><div class="empty">等待 V2 產業排名</div></div></div>
+ <div class="v2-panel"><div class="v2-panel-head"><h3>產業內個股排名</h3><div class="v2-controls"><select id="v2SectorSelect"><option value="">載入產業…</option></select><select id="v2SectorMode"><option value="short">短線</option><option value="swing">波段</option></select></div></div><div id="v2SectorStocks" class="table-wrap"><div class="empty">選擇產業後顯示個股</div></div></div>
+ <div id="v2IndustryQuality" class="v2-quality-note"></div>
+</section>
+<section class="view v2-view" id="view-v2market">
+ <div class="v2-page-head"><span class="v2-kicker-dark">FULL MARKET SCREENER</span><h2>全市場 V2 個股排名</h2><p>上市股票依目前已保存歷史日 K 與20日平均成交金額門檻評分。上櫃股票在歷史資料完成前獨立標示。</p></div>
+ <div class="v2-panel"><div class="v2-panel-head"><h3>排名模式</h3><div class="v2-controls"><select id="v2MarketMode"><option value="short">短線 TOP 10</option><option value="swing">波段 TOP 10</option></select><span id="v2MarketMeta" class="v2-muted">讀取中</span></div></div><div id="v2MarketTable" class="table-wrap"><div class="empty">等待 V2 個股排名</div></div></div>
+ <div class="v2-panel"><div class="v2-panel-head"><h3>市場涵蓋範圍</h3></div><div id="v2MarketCoverage" class="v2-quality-note"></div></div>
+</section>
+<section class="view" id="view-home">
  <div class="hero"><div><span class="pill">V1.9.15 · FULL MARKET ASSESSMENT</span><h2>AI 起漲型 TOP 10</h2><p>只追蹤 TWSE 上市股票｜短線 5–20 個交易日｜手機與電腦共用同一套評分</p></div><div class="hero-icon">📈</div></div>
  <div class="card market-status-card" id="marketStatusCard">
   <div class="section-head"><h3>行情資料狀態</h3><button class="small-btn" id="marketStatusRefresh">檢查／同步更新</button></div>
@@ -84,7 +111,7 @@
  <div class="card"><div class="section-head"><h3>台股全市場環境與資料品質</h3><span id="marketRegimeBadgeGlobal" class="tag blue">資料載入中</span></div><div id="marketAssessmentGridGlobal" class="global-grid"><div class="empty">等待全市場評估資料</div></div><div id="marketQualityNote" class="muted small"></div></div>
  <div class="card"><div class="section-head"><h3>三年產業歷史績效比較</h3><span class="muted small">2023-2026 歷史日K｜等權指數</span></div><div id="industry3YTableGlobal" class="table-wrap"><div class="empty">等待三年歷史產業分析</div></div><div id="industry3YMethodGlobal" class="muted small"></div></div>
  <div class="card"><div class="section-head"><h3>全上市市場產業強度排名</h3><span class="muted small">100分制｜全市場統計</span></div><div id="industryMarketMeta" class="muted small">等待每日產業模型更新</div><div id="industryStrengthTable" class="table-wrap"><div class="empty">尚未取得全市場產業強度資料</div></div></div>
- <div class="card"><div class="section-head"><h3>V2.0 類股分組排名</h3><span class="muted small">產業強度＋產業內個股排名</span></div><div id="v2SectorMeta" class="muted small">等待 V2.0 類股模型</div><div class="form-grid"><label>選擇類股<select id="v2SectorSelect"><option value="">載入類股中…</option></select></label><label>排名模式<select id="v2SectorMode"><option value="short">短線</option><option value="swing">波段</option></select></label></div><div id="v2SectorStrength" class="table-wrap"><div class="empty">等待 V2.0 類股強度排名</div></div><div id="v2SectorStocks" class="table-wrap"><div class="empty">選擇類股後顯示產業內個股排名</div></div><p id="v2SectorCoverage" class="muted small"></p></div>
+ <div class="card"><div class="section-head"><h3>V2 全市場分析</h3><button class="small-btn" data-goto="v2industry">開啟 V2 產業強度</button></div><p class="muted small">V2 已獨立為主要分析介面，請使用上方「V2 總覽／產業強度／全市場 V2」選單。</p></div>
  <div class="card"><div class="section-head"><h3>產業加權個股 TOP 10</h3><span class="muted small">原始個股分數 ±5 分獨立排序</span></div><div class="segmented-control-placeholder muted small">分別顯示短線與波段排名；原始 TOP 10 及評分公式不變。</div><div id="industryAdjustedRanks" class="table-wrap"><div class="empty">等待每日產業模型更新</div></div></div>
  <div class="card"><h3>美台市場觀察摘要</h3><div id="globalInsight" class="empty">載入資料後顯示規則式摘要；僅呈現市場關聯觀察，不代表因果或明日漲跌預測。</div></div>
  <div class="card"><h3>資料來源與限制</h3><ul class="muted small"><li>美股：Yahoo Finance chart 非官方免費端點，可能限流、延遲或調整格式；GitHub Actions 更新失敗時保留上一份資料。</li><li>美股日線收盤資料，不是盤中即時報價；各市場交易日不同，請留意資料日期。</li><li>VIX、美元指數及美債殖利率是風險觀察指標，不是買賣訊號。</li><li>台股產業分類在缺少正式分類欄位時採關鍵字推估，請以公司正式產業分類核對。</li><li>三年產業歷史趨勢需逐日保存產業排名快照；本版先以現有歷史日K計算個股趨勢，並從本版上線日起累積每日族群快照。</li></ul></div>
