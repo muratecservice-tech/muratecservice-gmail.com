@@ -62,3 +62,4 @@ V2.0 在保留原 V1.9.9 排名與評分輸出的前提下，新增 TWSE／TPEx 
 ## V2.0.1 Engineering Standard
 
 See `README_V201.md`, `ECC_ENGINEERING_STANDARD_V1.md`, `V2.0.1_CHANGELOG.md`, and `V2.0.1_TEST_REPORT.md`. V2.0.1 keeps V1.9.9 outputs isolated and explicitly reports remaining market-data coverage limitations.
+\n\n## V2.0.2 Quality Gates\nSee `README_V202.md`, `V2.0.2_CHANGELOG.md`, and `V2.0.2_TEST_REPORT.md`. V2.0.2 improves full-map classification use, sector sample labeling, and bounded money-growth contribution. TPEx historical scoring remains pending verified official history integration.\n

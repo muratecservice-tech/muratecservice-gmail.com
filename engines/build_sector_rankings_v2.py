@@ -16,26 +16,20 @@ INDUSTRY_CODES = {'01':'水泥工業','02':'食品工業','03':'塑膠工業','0
 # Official TWSE industry classification is reused when the existing model has it;
 # otherwise the established project's classification helper provides a fallback.
 def load_industry_map():
+    # Prefer the complete official issuer CSV mapping. The previous V2.0.1
+    # implementation only harvested symbols from legacy TOP10 lists, which
+    # caused most otherwise-classifiable stocks to appear as 未分類.
     result = {}
-    p = ROOT / 'data' / 'industry_strength.json'
-    if p.exists():
-        try:
-            d = json.loads(p.read_text(encoding='utf-8'))
-            for item in d.get('adjusted_short_top10', []) + d.get('adjusted_swing_top10', []):
-                if item.get('stock_id') and item.get('industry'):
-                    result[str(item['stock_id'])] = str(item['industry'])
-        except Exception:
-            pass
+    source = 'unavailable'
     try:
         import build_industry_strength as old
-        official = {}
-        if os.getenv('V2_FETCH_CLASSIFICATION') == '1':
-            try: official = old.fetch_official_industry_map()
-            except Exception: official = {}
-        result.update(official)
-        return result, old.industry
-    except Exception:
-        return result, None
+        official = old.fetch_official_industry_map() if os.getenv('V2_FETCH_CLASSIFICATION', '1') == '1' else {}
+        if official:
+            result.update({str(k): str(v) for k, v in official.items() if str(k).strip() and str(v).strip()})
+            source = 'official_sfb_twse_issuer_csv'
+        return result, old.industry, source
+    except Exception as exc:
+        return result, None, f'unavailable:{type(exc).__name__}'
 
 def load_history():
     manifest_path = HISTORY / 'manifest.json'
@@ -66,6 +60,15 @@ def load_history():
 def clamp(x, lo=0, hi=100): return max(lo, min(hi, x))
 def avg(xs): return sum(xs) / len(xs) if xs else 0.0
 
+def sample_quality(stock_count):
+    if stock_count < 5: return 'insufficient', '樣本不足'
+    if stock_count < 10: return 'low_sample', '低樣本觀察'
+    return 'usable', '正式觀察'
+
+def bounded_money_growth_score(raw_growth):
+    bounded = max(-200.0, min(300.0, float(raw_growth)))
+    return 50 + 50 * math.tanh(bounded / 100)
+
 def score_stock(sid, name, industry, values, date):
     vals = sorted((d, v[0], v[1]) for d, v in values.items() if d <= date)
     if len(vals) < 61 or vals[-1][0] != date: return None
@@ -76,6 +79,7 @@ def score_stock(sid, name, industry, values, date):
     ma5, ma20, ma60 = avg(closes[-5:]), avg(closes[-20:]), avg(closes[-60:])
     vol_ratio = avg5 / avg(money[-20:]) if avg(money[-20:]) else 0
     money_growth = (avg5 / prev20 - 1) * 100 if prev20 > 0 else 0
+    # Keep raw growth for diagnostics, but cap its scoring influence downstream.
     trend = 100 if close > ma5 > ma20 > ma60 else 75 if close > ma20 > ma60 else 50 if close > ma20 else 25 if close > ma60 else 0
     short = clamp(50 + ret5 * 1.5 + ret20 * .5 + (vol_ratio - 1) * 8 + (trend - 50) * .25)
     swing = clamp(50 + ret20 * 1.0 + ret60 * .35 + (trend - 50) * .5 + (vol_ratio - 1) * 5)
@@ -103,7 +107,7 @@ def build(date=None):
             except (ValueError, TypeError):
                 pass
     if not date: raise RuntimeError('No usable trading date')
-    industry_map, industry_fn = load_industry_map()
+    industry_map, industry_fn, classification_source = load_industry_map()
     stocks = []
     for sid, values in series.items():
         name = names.get(sid, sid)
@@ -128,12 +132,16 @@ def build(date=None):
         short_avg = avg([x['short_score'] for x in members]); swing_avg = avg([x['swing_score'] for x in members])
         relative_score = 50 + 50 * math.tanh(relative / 10)
         money_score = 50 + 50 * math.tanh(money_growth / 100)
+        # A bounded money-growth contribution prevents extreme one-week spikes
+        # from dominating the sector score. Raw growth remains visible separately.
+        money_score = bounded_money_growth_score(money_growth)
         strength = clamp(breadth * .25 + relative_score * .20 + money_score * .15 + trend * .20 + short_avg * .10 + swing_avg * .10)
-        sectors.append({'industry': name, 'stock_count': len(members), 'sample_quality': 'insufficient' if len(members) < 5 else 'usable', 'up_breadth_pct': round(breadth, 1),
+        quality, sample_status = sample_quality(len(members))
+        sectors.append({'industry': name, 'stock_count': len(members), 'sample_quality': quality, 'up_breadth_pct': round(breadth, 1),
                         'relative_strength_20d': round(relative, 2), 'avg_money_growth_pct': round(money_growth, 2),
                         'trend_pct': round(trend, 1), 'avg_short_score': round(short_avg, 1),
                         'avg_swing_score': round(swing_avg, 1), 'strength': round(strength, 1),
-                        'status': '樣本不足' if len(members) < 5 else '強勢' if strength >= 75 else '偏強' if strength >= 60 else '中性' if strength >= 45 else '偏弱'})
+                        'status': sample_status if quality != 'usable' else '強勢' if strength >= 75 else '偏強' if strength >= 60 else '中性' if strength >= 45 else '偏弱'})
     sectors.sort(key=lambda x: (-x['strength'], -x['stock_count']))
     sector_members = {}
     for sec in sectors:
@@ -142,15 +150,20 @@ def build(date=None):
         sector_members[sec['industry']] = {'short': members[:10], 'swing': swing[:10]}
     v2_rows = v2.get('rows', [])
     tpex_rows = [r for r in v2_rows if r.get('market') == 'tpex']
-    payload = {'schema_version': '2.0.1', 'status': 'ready_with_market_coverage_limit', 'trade_date': date,
+    payload = {'schema_version': '2.0.2', 'status': 'ready_with_market_coverage_limit', 'trade_date': date,
         'generated_at': datetime.now(timezone.utc).isoformat(), 'universe': 'TWSE history-scored candidate stocks with >=61 daily bars and >=NT$30M 20-session average trading value; TPEx pending history integration',
         'filters': {'minimum_history_bars': 61, 'minimum_20d_average_trading_value_twd': MIN_AVG_VALUE},
-        'coverage': {'twse_scored_stocks': len(stocks), 'tpex_current_snapshot_rows': len(tpex_rows), 'tpex_historical_scoring': 'pending', 'industries_with_fewer_than_5_stocks': sum(1 for x in sectors if x['stock_count'] < 5), 'unclassified_stock_count': sum(1 for x in stocks if x['industry'] == '未分類'),
+        'coverage': {'twse_scored_stocks': len(stocks), 'tpex_current_snapshot_rows': len(tpex_rows), 'tpex_historical_scoring': 'pending', 'industries_with_fewer_than_5_stocks': sum(1 for x in sectors if x['stock_count'] < 5),
+                     'industries_with_5_to_9_stocks': sum(1 for x in sectors if 5 <= x['stock_count'] < 10),
+                     'unclassified_stock_count': sum(1 for x in stocks if x['industry'] == '未分類'),
+                     'classified_stock_count': sum(1 for x in stocks if x['industry'] != '未分類'),
+                     'classification_coverage_pct': round(sum(1 for x in stocks if x['industry'] != '未分類') / max(1, len(stocks)) * 100, 1),
+                     'classification_source': classification_source,
                      'note': 'TPEx current-day rows are available in Phase 1 snapshot, but historical TPEx bars are not yet present in the retained history shards; TPEx is not mixed into the scored ranking.'},
         'market_baseline': {'avg_ret5_pct': round(market_ret5, 2), 'avg_ret20_pct': round(market_ret20, 2)},
         'industry_formula_pct': {'up_breadth': 25, 'relative_strength_20d': 20, 'money_growth': 15, 'moving_average_trend': 20, 'average_short_score': 10, 'average_swing_score': 10},
         'sector_ranking': sectors, 'stocks_by_industry': sector_members,
-        'notes': ['V2.0.1 ECC-inspired engineering standard: plan, research, test-first, implement, review, verify, record.', '樣本少於5檔的產業標記為樣本不足，不應解讀為可靠的產業廣度排名。', '產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。', '個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。', '上市＋上櫃完整排名需先完成 TPEx 歷史日K建庫；目前上櫃個股不納入計分。']}
+        'notes': ['V2.0.2 ECC-inspired engineering standard: plan, research, test-first, implement, review, verify, record.', '產業少於5檔標記樣本不足；5至9檔標記低樣本觀察；10檔以上才列正式產業排名。', '產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。', '個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。', 'TPEx 歷史日K尚未完成官方端點與欄位驗證，因此上櫃資料不納入歷史評分；不得以當日快照替代歷史資料。', '分類覆蓋率以本次實際評分股票為分母；官方分類來源與未分類數量均明確輸出。', '成交金額成長率保留原始值供診斷，產業強度分數採有界值避免極端值主導。']}
     OUT.parent.mkdir(parents=True, exist_ok=True); OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
     return payload
 
