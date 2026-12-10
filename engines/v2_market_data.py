@@ -22,13 +22,13 @@ ALIASES = {
     "id": ["Code", "SecuritiesCompanyCode", "證券代號", "代號", "股票代號", "股票代碼", "公司代號"],
     "name": ["Name", "CompanyName", "證券名稱", "名稱", "股票名稱", "公司名稱"],
     "date": ["Date", "資料日期", "日期", "交易日期"],
-    "open": ["OpeningPrice", "開盤", "開盤價", "開盤價格"],
-    "high": ["HighestPrice", "最高", "最高價", "最高價格"],
-    "low": ["LowestPrice", "最低", "最低價", "最低價格"],
-    "close": ["ClosingPrice", "收盤", "收盤價", "收盤價格"],
-    "volume": ["TradeVolume", "成交股數", "成交量", "成交數量"],
-    "value": ["TradeValue", "成交金額", "成交值"],
-    "transactions": ["Transaction", "成交筆數", "成交次數"],
+    "open": ["OpeningPrice", "Open", "開盤", "開盤價", "開盤價格"],
+    "high": ["HighestPrice", "High", "最高", "最高價", "最高價格"],
+    "low": ["LowestPrice", "Low", "最低", "最低價", "最低價格"],
+    "close": ["ClosingPrice", "Close", "收盤", "收盤價", "收盤價格"],
+    "volume": ["TradeVolume", "TradingShares", "成交股數", "成交量", "成交數量"],
+    "value": ["TradeValue", "TransactionAmount", "成交金額", "成交值"],
+    "transactions": ["Transaction", "TransactionNumber", "Transactions", "成交筆數", "成交次數"],
 }
 
 def first(row: dict, keys: list[str], default=None):

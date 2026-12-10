@@ -19,6 +19,22 @@ class MarketDataTests(unittest.TestCase):
         self.assertIsNotNone(mod.normalize_row(good,'twse'))
         bad=dict(good,HighestPrice='90')
         self.assertIsNone(mod.normalize_row(bad,'twse'))
+    def test_tpex_official_english_fields(self):
+        # TPEx OpenAPI uses Date / SecuritiesCompanyCode / CompanyName and
+        # Open, High, Low, Close rather than the TWSE-style price field names.
+        row={
+            'Date':'1151209','SecuritiesCompanyCode':'6488','CompanyName':'環球晶',
+            'Open':'450.00','High':'455.00','Low':'448.00','Close':'453.00',
+            'TradingShares':'1000000','TransactionAmount':'453000000','TransactionNumber':'1200'
+        }
+        normalized=mod.normalize_row(row,'tpex')
+        self.assertIsNotNone(normalized)
+        self.assertEqual(normalized['date'],'2026-12-09')
+        self.assertEqual(normalized['open'],450.0)
+        self.assertEqual(normalized['close'],453.0)
+        self.assertEqual(normalized['volume_shares'],1000000.0)
+        self.assertEqual(normalized['trading_value'],453000000.0)
+
     def test_market_date_mismatch_rejected(self):
         a=[{'date':'2026-12-09'}]; b=[{'date':'2026-12-08'}]
         with self.assertRaises(RuntimeError): mod.validate_combined({'twse':a,'tpex':b})
