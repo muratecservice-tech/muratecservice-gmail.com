@@ -18,8 +18,10 @@
       "batch": 1,
       "file": "part-001.jsonl.gz",
       "stocks": 350,
-      "rows": 253891,
-      "updated_at": "2026-12-03T08:16:34.186478+00:00"
+      "rows": 255629,
+      "data_start_date": "2023-11-29",
+      "data_end_date": "2026-12-10",
+      "updated_at": "2026-12-10T11:58:10.440484+00:00"
     },
     {
       "batch": 2,
@@ -36,13 +38,13 @@
       "updated_at": "2026-12-03T14:22:55.324812+00:00"
     }
   ],
-  "updated_at": "2026-12-10T09:24:44.614076+00:00",
+  "updated_at": "2026-12-10T11:58:12.057855+00:00",
   "expected_batches": 4,
-  "completed_batches": 1,
+  "completed_batches": 2,
   "all_batches_complete": false,
   "batch_status": [
     true,
-    false,
+    true,
     false,
     false
   ],
