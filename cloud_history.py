@@ -104,18 +104,28 @@ def main():
         set_output("result", "complete")
         return
 
-    final_path = HISTORY / f"part-{batch:03d}.jsonl.gz"
-    existing_part = part_map.get(batch)
-    incremental_start = str((existing_part or {}).get("data_end_date") or manifest.get("end_date") or START_DATE)
-    # Query one day after the shard's own last verified date. Do not use the
-    # global manifest end date for a partially refreshed batch.
+
+existing_part = part_map.get(batch)
+
+if existing_part is None or not final_path.exists():
+    # A missing shard requires a full historical backfill.
+    incremental_start = START_DATE
+else:
+    incremental_start = str(
+        existing_part.get("data_end_date") or START_DATE
+    )
+
     try:
-        from datetime import date as _date, timedelta as _td
-        incremental_start = (_date.fromisoformat(incremental_start) + _td(days=1)).isoformat()
-    except Exception:
+        incremental_start = (
+            date.fromisoformat(incremental_start)
+            + timedelta(days=1)
+        ).isoformat()
+    except ValueError:
         incremental_start = START_DATE
-    if incremental_start > target_end:
-        incremental_start = target_end
+
+if incremental_start > target_end:
+    incremental_start = target_end
+
     fd, tmp_name = tempfile.mkstemp(prefix=f"part-{batch:03d}-", suffix=".tmp", dir=HISTORY)
     os.close(fd)
     tmp_path = Path(tmp_name)
