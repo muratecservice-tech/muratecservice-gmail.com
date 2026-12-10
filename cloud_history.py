@@ -216,8 +216,8 @@ def main():
             manifest.update(state)
             manifest["version"] = "2.0.5"
             (HISTORY / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-            set_output("result", "complete")
-            print(f"All {count} shards verified through {target_end}.")
+            set_output("result", "already_complete")
+            print(f"All {count} shards were already verified through {target_end}; no new batch was needed.")
             return
     else:
         try:
