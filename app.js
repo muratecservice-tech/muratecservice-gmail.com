@@ -544,10 +544,10 @@ function v2AllStocks(mode='short'){
  const scoreKey=mode==='short'?'short_score':'swing_score';
  const seen=new Set();
  return out.filter(x=>{const k=String(x.stock_id);if(seen.has(k))return false;seen.add(k);return true})
-  .sort((a,b)=>(Number(b[scoreKey])||0)-(Number(a[scoreKey])||0)||(Number(b.avg20_trading_value)||0)-(Number(a.avg20_trading_value)||0)).slice(0,10);
+  .sort((a,b)=>(Number(b[scoreKey])||0)-(Number(a[scoreKey])||0)||(mode==='short'?(Number(a.heat_penalty)||0)-(Number(b.heat_penalty)||0):(Number(a.swing_heat_penalty)||0)-(Number(b.swing_heat_penalty)||0))||(Number(b.avg20_trading_value)||0)-(Number(a.avg20_trading_value)||0)||String(a.stock_id).localeCompare(String(b.stock_id))).slice(0,10);
 }
 function v2RenderStocks(rows,mode='short',compact=false){
- if(!rows.length)return '<div class="empty">目前沒有可顯示的已分類股票。請先確認官方產業分類資料成功載入。</div>';
+ if(!rows.length)return `<div class="empty">${String(v2SectorModel?.status||'').startsWith('BLOCKED')?'歷史資料完整性未通過，已暫停正式排名。請先完成歷史日 K 補齊及驗證。':'目前沒有可顯示的已分類股票。請先確認官方產業分類資料成功載入。'}</div>`;
  return `<div class="v2-stock-table">${rows.map((x,i)=>`<div class="v2-stock-row"><span class="v2-stock-rank">${i+1}</span><div class="v2-stock-name"><b>${escapeHtml(x.stock_name||'')}</b><small>${escapeHtml(x.stock_id||'')} · ${escapeHtml(x.industry||'')}</small></div><div class="v2-stock-price"><b>${fmt(x.close,2)}</b><small>5日 ${pctText(x.ret5)} · 20日 ${pctText(x.ret20)}</small></div><div class="v2-stock-score"><b>${fmt(mode==='short'?x.short_score:x.swing_score,1)}</b><small>${mode==='short'?'短線分數':'波段分數'}</small></div></div>`).join('')}</div>`;
 }
 function renderV2SectorMembers(){
@@ -562,11 +562,12 @@ function renderV2Dashboard(){
  const d=v2SectorModel;if(!d)return;
  const c=d.coverage||{},rankings=(d.sector_ranking||[]).filter(x=>x.industry!=='未分類');
  const pct=Number(c.classification_coverage_pct||0);
+ const historyStatus=d.history_integrity?.status||'NOT_REPORTED';
  const set=(id,val)=>{const el=$(id);if(el)el.textContent=val};
  set('v2TradeDate',d.trade_date||'—');set('v2ScoredCount',Number(c.twse_scored_stocks||0).toLocaleString());
  set('v2CoveragePct',`${pct.toFixed(1)}%`);set('v2TpexStatus',c.tpex_historical_scoring==='pending'?'待整合':'已納入');
  const quality=$('v2QualitySummary');
- if(quality)quality.innerHTML=`<div class="v2-quality-line"><span>分類來源</span><b>${escapeHtml(c.classification_source||'未提供')}</b></div><div class="v2-quality-line"><span>已分類股票</span><b>${Number(c.classified_stock_count||0).toLocaleString()} / ${Number(c.twse_scored_stocks||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>未分類股票</span><b>${Number(c.unclassified_stock_count||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>上櫃歷史評分</span><b>${escapeHtml(c.tpex_historical_scoring||'unknown')}</b></div><span class="v2-status-pill ${pct>=90?'good':'warn'}">${pct>=90?'分類覆蓋率達標':'分類覆蓋率不足，產業排名暫不完整'}</span>`;
+ if(quality)quality.innerHTML=`<div class="v2-quality-line"><span>分類來源</span><b>${escapeHtml(c.classification_source||'未提供')}</b></div><div class="v2-quality-line"><span>已分類股票</span><b>${Number(c.classified_stock_count||0).toLocaleString()} / ${Number(c.twse_scored_stocks||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>未分類股票</span><b>${Number(c.unclassified_stock_count||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>上櫃歷史評分</span><b>${escapeHtml(c.tpex_historical_scoring||'unknown')}</b></div><div class="v2-quality-line"><span>歷史完整性</span><b>${escapeHtml(historyStatus)}</b></div><span class="v2-status-pill ${pct>=90?'good':'warn'}">${pct>=90?'分類覆蓋率達標':'分類覆蓋率不足，產業排名暫不完整'}</span>`;
  const home=$('v2HomeIndustries'),industryTable=$('v2IndustryTable');
  const industryRows=rankings.filter(x=>Number(x.stock_count)>=5);
  const industryHtml=industryRows.length?`<div class="v2-industry-table">${industryRows.slice(0,8).map((x,i)=>`<div class="v2-industry-row"><span class="v2-stock-rank">${i+1}</span><b>${escapeHtml(x.industry)}</b><div class="v2-industry-meter"><i style="width:${Math.max(0,Math.min(100,Number(x.strength)||0))}%"></i></div><strong>${fmt(x.strength,1)}</strong><small>${Number(x.stock_count)} 檔 · ${escapeHtml(x.status||'')}</small></div>`).join('')}</div>`:'<div class="v2-alert"><b>尚無可用的正式產業排名</b><p>目前沒有至少 5 檔且已完成分類的產業。請先修復官方分類資料來源；系統不會將「未分類」當作真正產業。</p></div>';
@@ -588,8 +589,8 @@ function renderV2Dashboard(){
  const marketRows=$('v2MarketTable'),mode=$('v2MarketMode')?.value||'short';
  if(marketRows)marketRows.innerHTML=v2RenderStocks(mode==='short'?short:swing,mode);
  const cov=$('v2MarketCoverage');
- if(cov)cov.innerHTML=`<div class="v2-quality-line"><span>上市歷史評分股票</span><b>${Number(c.twse_scored_stocks||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>上櫃當日快照</span><b>${Number(c.tpex_current_snapshot_rows||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>上櫃歷史評分</span><b>${escapeHtml(c.tpex_historical_scoring||'pending')}</b></div><div class="v2-quality-line"><span>資料狀態</span><b>${escapeHtml(d.status||'unknown')}</b></div><p>${escapeHtml(c.note||'')}</p>`;
- const q=$('v2IndustryQuality');if(q)q.textContent=`分類來源：${c.classification_source||'未提供'}；分類覆蓋率 ${pct.toFixed(1)}%。未分類股票僅供資料診斷，不納入正式產業強度排名。`;
+ if(cov)cov.innerHTML=`<div class="v2-quality-line"><span>歷史完整性</span><b>${escapeHtml(historyStatus)}</b></div><div class="v2-quality-line"><span>上市歷史評分股票</span><b>${Number(c.twse_scored_stocks||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>上櫃當日快照</span><b>${Number(c.tpex_current_snapshot_rows||0).toLocaleString()}</b></div><div class="v2-quality-line"><span>上櫃歷史評分</span><b>${escapeHtml(c.tpex_historical_scoring||'pending')}</b></div><div class="v2-quality-line"><span>資料狀態</span><b>${escapeHtml(d.status||'unknown')}</b></div><p>${escapeHtml(c.note||'')}</p>`;
+ const q=$('v2IndustryQuality');if(q)q.textContent=`歷史完整性：${historyStatus}。分類來源：${c.classification_source||'未提供'}；分類覆蓋率 ${pct.toFixed(1)}%。未分類股票僅供資料診斷，不納入正式產業強度排名。`;
 }
 async function loadV2SectorRankings(){
  try{

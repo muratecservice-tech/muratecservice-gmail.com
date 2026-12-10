@@ -66,3 +66,7 @@ See `README_V201.md`, `ECC_ENGINEERING_STANDARD_V1.md`, `V2.0.1_CHANGELOG.md`, a
 
 ## V2.0.3 Frontend Upgrade
 See `README_V203_FRONTEND.md` for the V2-first interface, data contract, preserved legacy modules, and deployment steps.
+
+
+## V2.0.4 Historical Data Integrity Fix
+See `README_V204_HISTORY_INTEGRITY.md` for incremental shard refresh, strict session validation, fail-closed ranking, and recovery instructions.

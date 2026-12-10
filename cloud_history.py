@@ -58,14 +58,23 @@ def main():
     HISTORY.mkdir(parents=True, exist_ok=True)
     manifest = load_manifest()
     requested = os.environ.get("BATCH_INDEX", "auto").strip().lower()
-    completed = {int(p["batch"]) for p in manifest.get("parts", []) if str(p.get("batch", "")).isdigit()}
+    part_map = {int(p["batch"]): p for p in manifest.get("parts", []) if str(p.get("batch", "")).isdigit()}
+    target_end = str(pack.get("trade_date") or manifest.get("end_date") or END_DATE)[:10]
     if requested in ("", "auto"):
-        missing = [i for i in range((len(stocks) + BATCH_SIZE - 1) // BATCH_SIZE) if i not in completed]
-        if not missing:
-            print("::notice::All historical batches are already complete. No work needed.")
+        batch_count = (len(stocks) + BATCH_SIZE - 1) // BATCH_SIZE
+        stale = []
+        for i in range(batch_count):
+            part = part_map.get(i)
+            # Legacy parts inherit the manifest end date; newly refreshed parts
+            # carry their own data_end_date so a partial multi-batch refresh is resumable.
+            part_end = str((part or {}).get("data_end_date") or manifest.get("end_date") or "1900-01-01")
+            if part_end < target_end:
+                stale.append(i)
+        if not stale:
+            print(f"::notice::All history shards are current through {target_end}.")
             set_output("result", "complete")
             return
-        batch = missing[0]
+        batch = stale[0]
     else:
         try:
             batch = int(requested)
@@ -82,6 +91,17 @@ def main():
         return
 
     final_path = HISTORY / f"part-{batch:03d}.jsonl.gz"
+    existing_part = part_map.get(batch)
+    incremental_start = str((existing_part or {}).get("data_end_date") or manifest.get("end_date") or START_DATE)
+    # Query one day after the shard's own last verified date. Do not use the
+    # global manifest end date for a partially refreshed batch.
+    try:
+        from datetime import date as _date, timedelta as _td
+        incremental_start = (_date.fromisoformat(incremental_start) + _td(days=1)).isoformat()
+    except Exception:
+        incremental_start = START_DATE
+    if incremental_start > target_end:
+        incremental_start = target_end
     fd, tmp_name = tempfile.mkstemp(prefix=f"part-{batch:03d}-", suffix=".tmp", dir=HISTORY)
     os.close(fd)
     tmp_path = Path(tmp_name)
@@ -96,7 +116,7 @@ def main():
             for idx, stock in enumerate(selected, 1):
                 sid = str(stock["stock_id"])
                 params = {"dataset": "TaiwanStockPrice", "data_id": sid,
-                          "start_date": START_DATE, "end_date": END_DATE}
+                          "start_date": incremental_start, "end_date": target_end}
                 last_error = None
                 for attempt in range(3):
                     try:
@@ -159,12 +179,45 @@ def main():
                 print(f"FAILED {err['stock_id']}: {err['error']}")
             raise SystemExit(f"Batch {batch} has {len(errors)} failed stocks; no partial shard was published.")
 
-        tmp_path.replace(final_path)
-        part = {"batch": batch, "file": final_path.name, "stocks": len(selected), "rows": total_rows,
+        # Merge old and newly fetched rows by (stock_id, date). The official
+        # incremental range never overwrites older bars; same-day rows are
+        # replaced by the latest successful response.
+        merged = {}
+        if final_path.exists():
+            with gzip.open(final_path, "rt", encoding="utf-8") as old_fh:
+                for line in old_fh:
+                    try:
+                        row = json.loads(line)
+                        merged[(str(row.get("stock_id")), str(row.get("date")))] = row
+                    except Exception:
+                        continue
+        with gzip.open(tmp_path, "rt", encoding="utf-8") as new_fh:
+            for line in new_fh:
+                try:
+                    row = json.loads(line)
+                    merged[(str(row.get("stock_id")), str(row.get("date")))] = row
+                except Exception:
+                    continue
+        fd2, merged_name = tempfile.mkstemp(prefix=f"part-{batch:03d}-merged-", suffix=".tmp", dir=HISTORY)
+        os.close(fd2)
+        merged_path = Path(merged_name)
+        try:
+            with merged_path.open("wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as gz:
+                for key in sorted(merged):
+                    gz.write((json.dumps(merged[key], ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
+            merged_path.replace(final_path)
+        finally:
+            merged_path.unlink(missing_ok=True)
+        tmp_path.unlink(missing_ok=True)
+        part = {"batch": batch, "file": final_path.name, "stocks": len(selected), "rows": len(merged),
+                "data_start_date": manifest.get("start_date", START_DATE),
+                "data_end_date": target_end,
                 "updated_at": datetime.now(timezone.utc).isoformat()}
         manifest["parts"] = [p for p in manifest.get("parts", []) if int(p.get("batch", -1)) != batch] + [part]
         manifest["parts"].sort(key=lambda p: int(p["batch"]))
-        manifest.update({"version": "1.6.7", "start_date": START_DATE, "end_date": END_DATE,
+        manifest.update({"version": "2.0.4", "start_date": manifest.get("start_date", START_DATE),
+                         "end_date": min([str(x.get("data_end_date") or manifest.get("end_date") or "1900-01-01") for x in manifest["parts"]]),
+                         "target_end_date": target_end,
                          "batch_size": BATCH_SIZE, "total_stocks": len(stocks),
                          "updated_at": datetime.now(timezone.utc).isoformat()})
         (HISTORY / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

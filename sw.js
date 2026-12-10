@@ -1,5 +1,5 @@
-const CACHE='twstock-v203-full-ui';
-const FILES=['./','./index.html','./styles.css?v=20300','./app.js?v=20300','./manifest.webmanifest','./supabase-config.js'];
+const CACHE='twstock-v204-history-integrity';
+const FILES=['./','./index.html','./styles.css?v=20400','./app.js?v=20400','./manifest.webmanifest','./supabase-config.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
