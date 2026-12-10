@@ -129,11 +129,11 @@ def build(date=None):
         relative_score = 50 + 50 * math.tanh(relative / 10)
         money_score = 50 + 50 * math.tanh(money_growth / 100)
         strength = clamp(breadth * .25 + relative_score * .20 + money_score * .15 + trend * .20 + short_avg * .10 + swing_avg * .10)
-        sectors.append({'industry': name, 'stock_count': len(members), 'up_breadth_pct': round(breadth, 1),
+        sectors.append({'industry': name, 'stock_count': len(members), 'sample_quality': 'insufficient' if len(members) < 5 else 'usable', 'up_breadth_pct': round(breadth, 1),
                         'relative_strength_20d': round(relative, 2), 'avg_money_growth_pct': round(money_growth, 2),
                         'trend_pct': round(trend, 1), 'avg_short_score': round(short_avg, 1),
                         'avg_swing_score': round(swing_avg, 1), 'strength': round(strength, 1),
-                        'status': '強勢' if strength >= 75 else '偏強' if strength >= 60 else '中性' if strength >= 45 else '偏弱'})
+                        'status': '樣本不足' if len(members) < 5 else '強勢' if strength >= 75 else '偏強' if strength >= 60 else '中性' if strength >= 45 else '偏弱'})
     sectors.sort(key=lambda x: (-x['strength'], -x['stock_count']))
     sector_members = {}
     for sec in sectors:
@@ -142,15 +142,15 @@ def build(date=None):
         sector_members[sec['industry']] = {'short': members[:10], 'swing': swing[:10]}
     v2_rows = v2.get('rows', [])
     tpex_rows = [r for r in v2_rows if r.get('market') == 'tpex']
-    payload = {'schema_version': '2.0.0', 'status': 'ready_with_market_coverage_limit', 'trade_date': date,
-        'generated_at': datetime.now(timezone.utc).isoformat(), 'universe': 'TWSE common stocks with >=61 daily bars and >=NT$30M 20-session average trading value',
+    payload = {'schema_version': '2.0.1', 'status': 'ready_with_market_coverage_limit', 'trade_date': date,
+        'generated_at': datetime.now(timezone.utc).isoformat(), 'universe': 'TWSE history-scored candidate stocks with >=61 daily bars and >=NT$30M 20-session average trading value; TPEx pending history integration',
         'filters': {'minimum_history_bars': 61, 'minimum_20d_average_trading_value_twd': MIN_AVG_VALUE},
-        'coverage': {'twse_scored_stocks': len(stocks), 'tpex_current_snapshot_rows': len(tpex_rows), 'tpex_historical_scoring': 'pending',
+        'coverage': {'twse_scored_stocks': len(stocks), 'tpex_current_snapshot_rows': len(tpex_rows), 'tpex_historical_scoring': 'pending', 'industries_with_fewer_than_5_stocks': sum(1 for x in sectors if x['stock_count'] < 5), 'unclassified_stock_count': sum(1 for x in stocks if x['industry'] == '未分類'),
                      'note': 'TPEx current-day rows are available in Phase 1 snapshot, but historical TPEx bars are not yet present in the retained history shards; TPEx is not mixed into the scored ranking.'},
         'market_baseline': {'avg_ret5_pct': round(market_ret5, 2), 'avg_ret20_pct': round(market_ret20, 2)},
         'industry_formula_pct': {'up_breadth': 25, 'relative_strength_20d': 20, 'money_growth': 15, 'moving_average_trend': 20, 'average_short_score': 10, 'average_swing_score': 10},
         'sector_ranking': sectors, 'stocks_by_industry': sector_members,
-        'notes': ['產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。', '個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。', '上市＋上櫃完整排名需先完成 TPEx 歷史日K建庫；目前上櫃個股不納入計分。']}
+        'notes': ['V2.0.1 ECC-inspired engineering standard: plan, research, test-first, implement, review, verify, record.', '樣本少於5檔的產業標記為樣本不足，不應解讀為可靠的產業廣度排名。', '產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。', '個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。', '上市＋上櫃完整排名需先完成 TPEx 歷史日K建庫；目前上櫃個股不納入計分。']}
     OUT.parent.mkdir(parents=True, exist_ok=True); OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
     return payload
 

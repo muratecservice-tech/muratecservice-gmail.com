@@ -56,3 +56,9 @@
 ## V2.0 — 類股分組排名
 
 V2.0 在保留原 V1.9.9 排名與評分輸出的前提下，新增 TWSE／TPEx 行情驗證基礎，以及「產業強度排名＋產業內個股排名」雙層模組。詳見 `README_V200.md`。
+
+---
+
+## V2.0.1 Engineering Standard
+
+See `README_V201.md`, `ECC_ENGINEERING_STANDARD_V1.md`, `V2.0.1_CHANGELOG.md`, and `V2.0.1_TEST_REPORT.md`. V2.0.1 keeps V1.9.9 outputs isolated and explicitly reports remaining market-data coverage limitations.

@@ -17,7 +17,12 @@ SOURCES = {
     "tpex": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
 }
 HEADERS = {"User-Agent": "Mozilla/5.0 TaiwanStockAI-SelectionEngine/2.0", "Accept": "application/json"}
-EXCLUDED_NAME = re.compile(r"ETF|ETN|指數|權證|債券|受益證券|存託憑證|特別股|認購|認售", re.I)
+# Name-based exclusions are a defensive first pass only. A production-grade
+# instrument master remains the authoritative source for security type.
+EXCLUDED_NAME = re.compile(
+    r"ETF|ETN|指數|權證|債券|受益證券|存託憑證|特別股|認購|認售|\bREIT\b|\bREITS\b|\bTDR\b|\bDR\b|\bN\b$|\bBOND\b|\bWARRANT\b|\bCALL\b|\bPUT\b|\b牛證|\b熊證|\b認股權|\b公司債|\b可轉債|\b金融債|\b國債|\b公債|\b美債|\b投資級債|\b高收益債|\b收益平準金|\b高股息|\b市值型|\b科技型|\bESG|\b多因子",
+    re.I,
+)
 ALIASES = {
     "id": ["Code", "SecuritiesCompanyCode", "證券代號", "代號", "股票代號", "股票代碼", "公司代號"],
     "name": ["Name", "CompanyName", "證券名稱", "名稱", "股票名稱", "公司名稱"],
@@ -57,7 +62,10 @@ def normalize_date(value):
     return s[:10] if re.fullmatch(r"\d{4}-\d{2}-\d{2}.*", s) else None
 
 def is_common_stock(stock_id: str, name: str) -> bool:
-    return bool(re.fullmatch(r"\d{4,6}", stock_id)) and not EXCLUDED_NAME.search(name)
+    # Ordinary TWSE/TPEx listed common stocks use 4-digit codes in the
+    # current official snapshots. 5/6-digit instruments are held out until
+    # an official security-master confirms their type.
+    return bool(re.fullmatch(r"\d{4}", stock_id)) and not stock_id.startswith("0") and not EXCLUDED_NAME.search(name)
 
 def normalize_row(raw: dict, market: str, fallback_date=None):
     sid = str(first(raw, ALIASES["id"], "")).strip()
@@ -125,8 +133,9 @@ def build_universe(rows, min_avg_value=30_000_000):
         value=r.get("trading_value")
         result.append({
             "stock_id":r["stock_id"], "stock_name":r["stock_name"], "market":r["market"],
-            "instrument_type":"common_stock", "trade_date":r["date"],
+            "instrument_type":"common_stock_candidate", "trade_date":r["date"],
             "latest_trading_value":value,
+            "classification_status":"candidate_only_name_and_code_screen",
             "liquidity_filter":"pending_20d_average",
             "required_avg_20d_trading_value":min_avg_value,
             "eligible_for_scoring":False,
@@ -151,7 +160,7 @@ def run(args):
     OUT.mkdir(parents=True,exist_ok=True)
     snapshot={"schema_version":"2.0.0-phase1","trade_date":trade_date,"generated_at":now,"markets":checks,"count":len(rows),"rows":sorted(rows,key=lambda r:(r["market"],r["stock_id"]))}
     universe_payload={"schema_version":"2.0.0-phase1","trade_date":trade_date,"generated_at":now,"count":len(universe),"market_counts":{m:sum(1 for x in universe if x["market"]==m) for m in ("twse","tpex")},"liquidity_rule":{"metric":"20-session average trading value","minimum_twd":args.min_avg_value,"status":"pending_history_join"},"instruments":universe}
-    report={"status":"ready_for_phase1_review","trade_date":trade_date,"generated_at":now,"checks":{"both_markets_present":True,"same_trade_date":True,"unique_market_stock_keys":True,"ohlc_validated":True,"minimum_rows_per_market":args.min_rows,"20d_liquidity_filter":"NOT_RUN - requires historical daily value series"},"markets":checks,"total_rows":len(rows),"scoring_enabled":False}
+    report={"status":"ready_for_phase1_review_with_candidate_universe_only","trade_date":trade_date,"generated_at":now,"checks":{"both_markets_present":True,"same_trade_date":True,"unique_market_stock_keys":True,"ohlc_validated":True,"minimum_rows_per_market":args.min_rows,"20d_liquidity_filter":"NOT_RUN - requires historical daily value series"},"markets":checks,"total_rows":len(rows),"scoring_enabled":False,"instrument_classification":"candidate_screen_only_not_official_security_master"}
     for name,obj in (("latest_market.json",snapshot),("universe.json",universe_payload),("validation_report.json",report)):
         (OUT/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
