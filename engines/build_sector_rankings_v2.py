@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""V2 sector strength + within-sector stock ranking; additive to V1 outputs."""
+from __future__ import annotations
+import argparse, gzip, json, math, os
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+HISTORY = ROOT / 'data' / 'history'
+LATEST_V2 = ROOT / 'data' / 'v2' / 'latest_market.json'
+OUT = ROOT / 'data' / 'v2' / 'sector_rankings.json'
+MIN_AVG_VALUE = 30_000_000
+INDUSTRY_CODES = {'01':'水泥工業','02':'食品工業','03':'塑膠工業','04':'紡織纖維','05':'電機機械','06':'電器電纜','08':'玻璃陶瓷','09':'造紙工業','10':'鋼鐵工業','11':'橡膠工業','12':'汽車工業','14':'建材營造','15':'航運業','16':'觀光事業','17':'金融保險','18':'貿易百貨','19':'綜合','20':'其他','21':'化學工業','22':'生技醫療','23':'油電燃氣','24':'半導體業','25':'電腦及週邊','26':'光電業','27':'通信網路','28':'電子零組件','29':'電子通路','30':'資訊服務','31':'其他電子','32':'文化創意','33':'農業科技','34':'電子商務','35':'綠能環保','36':'數位雲端','37':'運動休閒','38':'居家生活','39':'其他'}
+
+# Official TWSE industry classification is reused when the existing model has it;
+# otherwise the established project's classification helper provides a fallback.
+def load_industry_map():
+    result = {}
+    p = ROOT / 'data' / 'industry_strength.json'
+    if p.exists():
+        try:
+            d = json.loads(p.read_text(encoding='utf-8'))
+            for item in d.get('adjusted_short_top10', []) + d.get('adjusted_swing_top10', []):
+                if item.get('stock_id') and item.get('industry'):
+                    result[str(item['stock_id'])] = str(item['industry'])
+        except Exception:
+            pass
+    try:
+        import build_industry_strength as old
+        official = {}
+        if os.getenv('V2_FETCH_CLASSIFICATION') == '1':
+            try: official = old.fetch_official_industry_map()
+            except Exception: official = {}
+        result.update(official)
+        return result, old.industry
+    except Exception:
+        return result, None
+
+def load_history():
+    manifest_path = HISTORY / 'manifest.json'
+    if not manifest_path.exists():
+        raise RuntimeError('Missing data/history/manifest.json')
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    series = defaultdict(dict); names = {}
+    for part in manifest.get('parts', []):
+        path = HISTORY / part['file']
+        if not path.exists():
+            raise RuntimeError(f'Missing history shard: {path.name}')
+        with gzip.open(path, 'rt', encoding='utf-8') as fh:
+            for line in fh:
+                try:
+                    r = json.loads(line); sid = str(r.get('stock_id', '')).strip()
+                    # V1 history currently contains TWSE symbols only. Ignore ETFs/non-common tickers.
+                    if len(sid) != 4 or not sid.isdigit() or sid.startswith('0'):
+                        continue
+                    date = str(r.get('date', ''))[:10]
+                    close = float(r.get('close') or 0); money = float(r.get('Trading_money') or 0)
+                    if len(date) == 10 and close > 0 and money >= 0:
+                        series[sid][date] = (close, money)
+                        names[sid] = str(r.get('stock_name') or sid)
+                except (ValueError, TypeError, json.JSONDecodeError):
+                    continue
+    return series, names, manifest
+
+def clamp(x, lo=0, hi=100): return max(lo, min(hi, x))
+def avg(xs): return sum(xs) / len(xs) if xs else 0.0
+
+def score_stock(sid, name, industry, values, date):
+    vals = sorted((d, v[0], v[1]) for d, v in values.items() if d <= date)
+    if len(vals) < 61 or vals[-1][0] != date: return None
+    closes = [x[1] for x in vals]; money = [x[2] for x in vals]
+    avg20 = avg(money[-20:]); avg5 = avg(money[-5:]); prev20 = avg(money[-40:-20])
+    if avg20 < MIN_AVG_VALUE: return None
+    close = closes[-1]; ret5 = (close / closes[-6] - 1) * 100; ret20 = (close / closes[-21] - 1) * 100; ret60 = (close / closes[-61] - 1) * 100
+    ma5, ma20, ma60 = avg(closes[-5:]), avg(closes[-20:]), avg(closes[-60:])
+    vol_ratio = avg5 / avg(money[-20:]) if avg(money[-20:]) else 0
+    money_growth = (avg5 / prev20 - 1) * 100 if prev20 > 0 else 0
+    trend = 100 if close > ma5 > ma20 > ma60 else 75 if close > ma20 > ma60 else 50 if close > ma20 else 25 if close > ma60 else 0
+    short = clamp(50 + ret5 * 1.5 + ret20 * .5 + (vol_ratio - 1) * 8 + (trend - 50) * .25)
+    swing = clamp(50 + ret20 * 1.0 + ret60 * .35 + (trend - 50) * .5 + (vol_ratio - 1) * 5)
+    return {'stock_id': sid, 'stock_name': name, 'industry': industry, 'close': round(close, 2),
+            'ret5': round(ret5, 2), 'ret20': round(ret20, 2), 'ret60': round(ret60, 2),
+            'avg20_trading_value': round(avg20), 'volume_value_ratio': round(vol_ratio, 2),
+            'money_growth': round(money_growth, 2), 'trend_score': round(trend, 1),
+            'short_score': round(short, 1), 'swing_score': round(swing, 1)}
+
+def build(date=None):
+    series, names, manifest = load_history()
+    v2 = json.loads(LATEST_V2.read_text(encoding='utf-8')) if LATEST_V2.exists() else {}
+    legacy_latest_path = ROOT / 'data' / 'latest.json'
+    legacy_latest = json.loads(legacy_latest_path.read_text(encoding='utf-8')) if legacy_latest_path.exists() else {}
+    date = date or v2.get('trade_date') or legacy_latest.get('trade_date') or max((max(x) for x in series.values() if x), default=None)
+    # Overlay the latest TWSE official snapshot so the newest trading session is represented
+    # even when the historical archive has not yet been incrementally extended.
+    for r in legacy_latest.get('rows', []):
+        sid = str(r.get('stock_id', '')).strip()
+        if len(sid) == 4 and sid.isdigit() and not sid.startswith('0') and str(r.get('date', ''))[:10] == date:
+            try:
+                close = float(r.get('close') or 0); money = float(r.get('Trading_money') or r.get('money') or 0)
+                if close > 0:
+                    series[sid][date] = (close, money); names[sid] = str(r.get('stock_name') or sid)
+            except (ValueError, TypeError):
+                pass
+    if not date: raise RuntimeError('No usable trading date')
+    industry_map, industry_fn = load_industry_map()
+    stocks = []
+    for sid, values in series.items():
+        name = names.get(sid, sid)
+        ind = industry_map.get(sid)
+        if not ind and industry_fn:
+            try: ind = industry_fn(sid, name, industry_map)
+            except Exception: ind = None
+        ind = INDUSTRY_CODES.get(str(ind).zfill(2), ind) if str(ind).isdigit() else ind
+        ind = ind or '未分類'
+        item = score_stock(sid, name, ind, values, date)
+        if item: stocks.append(item)
+    if not stocks: raise RuntimeError('No stocks passed 61-bar and 20-day liquidity checks')
+    groups = defaultdict(list)
+    for s in stocks: groups[s['industry']].append(s)
+    market_ret5 = avg([s['ret5'] for s in stocks]); market_ret20 = avg([s['ret20'] for s in stocks])
+    sectors = []
+    for name, members in groups.items():
+        breadth = sum(x['ret5'] > 0 for x in members) / len(members) * 100
+        relative = avg([x['ret20'] for x in members]) - market_ret20
+        money_growth = avg([x['money_growth'] for x in members])
+        trend = avg([x['trend_score'] for x in members])
+        short_avg = avg([x['short_score'] for x in members]); swing_avg = avg([x['swing_score'] for x in members])
+        relative_score = 50 + 50 * math.tanh(relative / 10)
+        money_score = 50 + 50 * math.tanh(money_growth / 100)
+        strength = clamp(breadth * .25 + relative_score * .20 + money_score * .15 + trend * .20 + short_avg * .10 + swing_avg * .10)
+        sectors.append({'industry': name, 'stock_count': len(members), 'up_breadth_pct': round(breadth, 1),
+                        'relative_strength_20d': round(relative, 2), 'avg_money_growth_pct': round(money_growth, 2),
+                        'trend_pct': round(trend, 1), 'avg_short_score': round(short_avg, 1),
+                        'avg_swing_score': round(swing_avg, 1), 'strength': round(strength, 1),
+                        'status': '強勢' if strength >= 75 else '偏強' if strength >= 60 else '中性' if strength >= 45 else '偏弱'})
+    sectors.sort(key=lambda x: (-x['strength'], -x['stock_count']))
+    sector_members = {}
+    for sec in sectors:
+        members = sorted(groups[sec['industry']], key=lambda x: (-x['short_score'], -x['avg20_trading_value']))
+        swing = sorted(groups[sec['industry']], key=lambda x: (-x['swing_score'], -x['avg20_trading_value']))
+        sector_members[sec['industry']] = {'short': members[:10], 'swing': swing[:10]}
+    v2_rows = v2.get('rows', [])
+    tpex_rows = [r for r in v2_rows if r.get('market') == 'tpex']
+    payload = {'schema_version': '2.0.0', 'status': 'ready_with_market_coverage_limit', 'trade_date': date,
+        'generated_at': datetime.now(timezone.utc).isoformat(), 'universe': 'TWSE common stocks with >=61 daily bars and >=NT$30M 20-session average trading value',
+        'filters': {'minimum_history_bars': 61, 'minimum_20d_average_trading_value_twd': MIN_AVG_VALUE},
+        'coverage': {'twse_scored_stocks': len(stocks), 'tpex_current_snapshot_rows': len(tpex_rows), 'tpex_historical_scoring': 'pending',
+                     'note': 'TPEx current-day rows are available in Phase 1 snapshot, but historical TPEx bars are not yet present in the retained history shards; TPEx is not mixed into the scored ranking.'},
+        'market_baseline': {'avg_ret5_pct': round(market_ret5, 2), 'avg_ret20_pct': round(market_ret20, 2)},
+        'industry_formula_pct': {'up_breadth': 25, 'relative_strength_20d': 20, 'money_growth': 15, 'moving_average_trend': 20, 'average_short_score': 10, 'average_swing_score': 10},
+        'sector_ranking': sectors, 'stocks_by_industry': sector_members,
+        'notes': ['產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。', '個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。', '上市＋上櫃完整排名需先完成 TPEx 歷史日K建庫；目前上櫃個股不納入計分。']}
+    OUT.parent.mkdir(parents=True, exist_ok=True); OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
+    return payload
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser(); p.add_argument('--date'); a = p.parse_args()
+    d = build(a.date); print(json.dumps({'status': d['status'], 'trade_date': d['trade_date'], 'twse_scored_stocks': d['coverage']['twse_scored_stocks'], 'industries': len(d['sector_ranking']), 'tpex_historical_scoring': d['coverage']['tpex_historical_scoring']}, ensure_ascii=False, indent=2))
