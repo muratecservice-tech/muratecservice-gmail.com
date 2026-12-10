@@ -2,7 +2,7 @@
   "schema_version": "2.0.3",
   "status": "ready_with_market_coverage_limit",
   "trade_date": "2026-12-09",
-  "generated_at": "2026-12-10T03:16:44.027537+00:00",
+  "generated_at": "2026-12-10T03:32:53.087340+00:00",
   "universe": "TWSE history-scored candidate stocks with >=61 daily bars and >=NT$30M 20-session average trading value; TPEx pending history integration",
   "filters": {
     "minimum_history_bars": 61,
