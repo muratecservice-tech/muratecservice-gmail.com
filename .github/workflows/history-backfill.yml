@@ -43,7 +43,7 @@ jobs:
           BATCH_INDEX: ${{ github.event_name == 'schedule' && 'auto' || inputs.batch_index || 'auto' }}
         run: python cloud_history.py
       - name: Commit completed historical shard
-        if: steps.history.outputs.result == 'published'
+        if: steps.history.outputs.result == 'published' || steps.history.outputs.result == 'complete' || steps.history.outputs.result == 'already_complete'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -51,18 +51,28 @@ jobs:
           git diff --cached --quiet || git commit -m "chore: add TWSE historical data batch ${{ steps.history.outputs.batch }}"
           git push
       - name: Rebuild canonical TOP 10 after history update
-        if: steps.history.outputs.result == 'published' || steps.history.outputs.result == 'complete'
+        if: steps.history.outputs.result == 'published' || steps.history.outputs.result == 'complete' || steps.history.outputs.result == 'already_complete'
         run: python build_ranking.py
       - name: Publish canonical TOP 10
-        if: steps.history.outputs.result == 'published' || steps.history.outputs.result == 'complete'
+        if: steps.history.outputs.result == 'published' || steps.history.outputs.result == 'complete' || steps.history.outputs.result == 'already_complete'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/ranking.json
           if git diff --cached --quiet; then echo "No ranking change"; else git commit -m "chore: publish canonical TWSE TOP10"; git push; fi
+      - name: Rebuild V2.0.6 sector strength and rankings
+        if: steps.history.outputs.result == 'complete' || steps.history.outputs.result == 'already_complete'
+        run: python engines/build_sector_rankings_v2.py
+      - name: Publish V2.0.6 sector data and integrity report
+        if: steps.history.outputs.result == 'complete' || steps.history.outputs.result == 'already_complete'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/v2/sector_rankings.json data/v2/history_integrity_report.json
+          if git diff --cached --quiet; then echo "No V2 data change"; else git commit -m "chore: publish V2.0.6 sector rankings and integrity report"; git push; fi
       - name: Report quota wait
         if: steps.history.outputs.result == 'quota_wait'
         run: echo "FinMind hourly quota is not available yet. The next hourly schedule will retry automatically."
       - name: Report completion
-        if: steps.history.outputs.result == 'complete'
-        run: echo "All TWSE historical batches are complete."
+        if: steps.history.outputs.result == 'complete' || steps.history.outputs.result == 'already_complete'
+        run: echo "All TWSE historical batches are verified. V2.0.6 ranking build was triggered."
