@@ -11,31 +11,70 @@ HISTORY=ROOT/'data/history'; MANIFEST=HISTORY/'manifest.json'; LATEST=ROOT/'data
 RANK=ROOT/'data/ranking.json'; OUT=ROOT/'data/industry_strength.json'
 BONUS_CAP=5.0
 
+def parse_official_industry_rows(rows):
+    """Parse official TWSE issuer rows into {stock_id: industry_code/name}."""
+    result = {}
+    if not isinstance(rows, list):
+        return result
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        sid = str(row.get("公司代號") or row.get("公司代碼") or row.get("證券代號") or "").strip()
+        ind = str(row.get("產業別") or row.get("產業類別") or row.get("產業類別名稱") or "").strip()
+        if sid.isdigit() and len(sid) == 4 and ind:
+            result[sid] = ind
+    return result
+
+
 def fetch_official_industry_map():
-    from urllib.request import Request,urlopen
-    urls=["https://dts.twse.com.tw/opendata/t187ap03_L.csv",
-          "http://dts.twse.com.tw/opendata/t187ap03_L.csv"]
-    for url in urls:
+    """Prefer TWSE's current JSON OpenAPI; use official CSV mirrors as fallbacks."""
+    from urllib.request import Request, urlopen
+    import json
+    import csv
+    import io
+
+    headers = {"User-Agent": "Mozilla/5.0 TaiwanStockAI/2.0.7", "Accept": "application/json,text/csv,*/*"}
+    json_urls = [
+        "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
+    ]
+    csv_urls = [
+        "https://mopsfin.twse.com.tw/opendata/t187ap03_L.csv",
+        "https://dts.twse.com.tw/opendata/t187ap03_L.csv",
+    ]
+    for url in json_urls:
         try:
-            req=Request(url,headers={"User-Agent":"Mozilla/5.0"})
-            with urlopen(req,timeout=20) as r: raw=r.read()
-            text=None
-            for enc in ("utf-8-sig","big5","cp950"):
-                try: text=raw.decode(enc); break
-                except UnicodeDecodeError: pass
-            if not text: continue
-            rows=list(csv.DictReader(io.StringIO(text)))
-            result={}
-            for row in rows:
-                sid=str(row.get("公司代號") or row.get("公司代碼") or "").strip()
-                ind=str(row.get("產業別") or row.get("產業類別") or row.get("產業類別名稱") or "").strip()
-                if sid and ind: result[sid]=ind
-            if len(result)>500:
-                print(f"Official industry classifications loaded: {len(result)}")
+            req = Request(url, headers=headers)
+            with urlopen(req, timeout=25) as response:
+                payload = json.loads(response.read().decode("utf-8-sig"))
+            result = parse_official_industry_rows(payload)
+            if len(result) >= 500:
+                print(f"Official TWSE JSON industry classifications loaded: {len(result)}")
                 return result
-        except Exception as e:
-            print(f"Official classification source unavailable: {url}: {e}")
-    print("WARNING: official industry CSV unavailable; keyword fallback used")
+            print(f"WARNING: TWSE JSON classification returned only {len(result)} usable rows: {url}")
+        except Exception as exc:
+            print(f"Official TWSE JSON classification unavailable: {url}: {exc}")
+    for url in csv_urls:
+        try:
+            req = Request(url, headers=headers)
+            with urlopen(req, timeout=25) as response:
+                raw = response.read()
+            text = None
+            for enc in ("utf-8-sig", "big5", "cp950"):
+                try:
+                    text = raw.decode(enc)
+                    break
+                except UnicodeDecodeError:
+                    pass
+            if not text:
+                continue
+            result = parse_official_industry_rows(list(csv.DictReader(io.StringIO(text))))
+            if len(result) >= 500:
+                print(f"Official TWSE CSV industry classifications loaded: {len(result)}")
+                return result
+            print(f"WARNING: TWSE CSV classification returned only {len(result)} usable rows: {url}")
+        except Exception as exc:
+            print(f"Official classification source unavailable: {url}: {exc}")
+    print("WARNING: official industry classification unavailable; keyword fallback used")
     return {}
 
 def industry(sid,name,official_map=None):
