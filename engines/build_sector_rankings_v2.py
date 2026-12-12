@@ -203,8 +203,13 @@ def validate_history_integrity(series, manifest, target_date, min_bars=61,
     result['symbols_excluded_due_to_gaps'] = result['symbols_missing_sessions']
     result['symbol_gap_policy'] = 'exclude_incomplete_symbols_individually'
     result['required_sessions'] = required
-    if result['status'] == 'PASS' and result['symbols_missing_sessions']:
-        result['status'] = 'PASS_WITH_SYMBOL_EXCLUSIONS'
+    # Keep the legacy PASS contract for a usable market calendar. Per-symbol
+    # exclusions are reported separately and enforced by score_stock().
+    result['status_detail'] = (
+        'PASS_WITH_SYMBOL_EXCLUSIONS'
+        if result['status'] == 'PASS' and result['symbols_missing_sessions']
+        else result['status']
+    )
     return result
 
 def build(date=None):
@@ -228,7 +233,7 @@ def build(date=None):
                 pass
     if not date: raise RuntimeError('No usable trading date')
     integrity = validate_history_integrity(series, manifest, date, 61, snapshot_stock_ids)
-    scoring_integrity_ok = integrity['status'] in ('PASS', 'PASS_WITH_SYMBOL_EXCLUSIONS')
+    scoring_integrity_ok = integrity['status'] == 'PASS'
     industry_map, industry_fn, classification_source = load_industry_map()
     stocks = []
     for sid, values in series.items():
@@ -283,7 +288,7 @@ def build(date=None):
         }
     v2_rows = v2.get('rows', [])
     tpex_rows = [r for r in v2_rows if r.get('market') == 'tpex']
-    payload = {'schema_version': '2.0.5', 'status': ('ready_with_symbol_exclusions' if integrity['status'] == 'PASS_WITH_SYMBOL_EXCLUSIONS' else 'ready_with_market_coverage_limit') if scoring_integrity_ok else integrity['status'], 'trade_date': date,
+    payload = {'schema_version': '2.0.5', 'status': 'ready_with_market_coverage_limit' if scoring_integrity_ok else integrity['status'], 'trade_date': date,
         'generated_at': datetime.now(timezone.utc).isoformat(), 'universe': 'TWSE history-scored candidate stocks with >=61 daily bars and >=NT$30M 20-session average trading value; TPEx pending history integration',
         'filters': {'minimum_history_bars': 61, 'minimum_20d_average_trading_value_twd': MIN_AVG_VALUE, 'strict_session_completeness': True, 'official_snapshot_bridge': True},
         'history_integrity': integrity,
