@@ -29,7 +29,8 @@ class SnapshotBridgeIntegrityTests(unittest.TestCase):
             snapshot_stock_ids={str(i) for i in range(300)}
         )
         self.assertTrue(result["snapshot_bridge"])
-        self.assertEqual(result["status"], "PASS_WITH_SYMBOL_EXCLUSIONS")
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["status_detail"], "PASS_WITH_SYMBOL_EXCLUSIONS")
         self.assertEqual(result["symbols_missing_sessions"], 1)
         self.assertEqual(result["required_sessions"][-1], self.target)
 
