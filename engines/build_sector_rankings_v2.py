@@ -163,8 +163,12 @@ def validate_history_integrity(series, manifest, target_date, min_bars=61,
     latest_archived_date = archived_dates[-1] if archived_dates else ''
     snapshot_ids = set(snapshot_stock_ids or [])
     snapshot_count = len(snapshot_ids)
-    watermark_matches = bool(manifest_end and latest_archived_date and manifest_end == latest_archived_date)
-    snapshot_bridge = bool(manifest_end < target_date and watermark_matches
+    watermark_matches = bool(
+        manifest_end == target_date or
+        (manifest_end and latest_archived_date and manifest_end == latest_archived_date)
+    )
+    snapshot_bridge = bool(manifest_end < target_date and latest_archived_date
+                           and manifest_end == latest_archived_date
                            and manifest.get('all_batches_complete') is True
                            and snapshot_count >= minimum_snapshot_rows)
     result = {
