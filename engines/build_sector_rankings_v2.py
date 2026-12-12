@@ -151,23 +151,43 @@ def score_stock(sid, name, industry, values, date, expected_dates=None):
             'short_score': round(short_score, 1), 'swing_score': round(swing_score, 1)}
 
 
-def validate_history_integrity(series, manifest, target_date, min_bars=61):
-    """Fail closed when archive watermark is stale or symbols miss market sessions.
+def validate_history_integrity(series, manifest, target_date, min_bars=61,
+                              snapshot_stock_ids=None, minimum_snapshot_rows=300):
+    """Validate retained history; allow a verified official snapshot to bridge only the final session.
 
-    Market sessions are inferred from the union of observed daily bars. A
-    separately published official exchange calendar is still needed to detect
-    a session missing from every instrument simultaneously.
+    Older missing bars are never estimated. Symbols with gaps in the required
+    market sessions are excluded individually by score_stock().
     """
     manifest_end = str(manifest.get('end_date') or '')
-    result = {'status': 'PASS', 'target_date': target_date, 'manifest_end_date': manifest_end,
-              'market_session_count': 0, 'checked_symbols': len(series),
-              'stale_archive': False, 'symbols_missing_sessions': 0,
-              'examples': [], 'calendar_basis': 'union_of_observed_market_daily_bars'}
-    if manifest_end < target_date:
+    archived_dates = sorted({d for rows in series.values() for d in rows if d < target_date})
+    latest_archived_date = archived_dates[-1] if archived_dates else ''
+    snapshot_ids = set(snapshot_stock_ids or [])
+    snapshot_count = len(snapshot_ids)
+    watermark_matches = bool(
+        manifest_end == target_date or
+        (manifest_end and latest_archived_date and manifest_end == latest_archived_date)
+    )
+    snapshot_bridge = bool(manifest_end < target_date and latest_archived_date
+                           and manifest_end == latest_archived_date
+                           and manifest.get('all_batches_complete') is True
+                           and snapshot_count >= minimum_snapshot_rows)
+    result = {
+        'status': 'PASS', 'target_date': target_date, 'manifest_end_date': manifest_end,
+        'latest_archived_date': latest_archived_date, 'market_session_count': 0,
+        'checked_symbols': len(series), 'stale_archive': False,
+        'snapshot_bridge': snapshot_bridge, 'snapshot_date': target_date if snapshot_bridge else None,
+        'snapshot_stock_count': snapshot_count, 'symbols_missing_sessions': 0,
+        'examples': [], 'calendar_basis': 'union_of_observed_market_daily_bars_plus_verified_official_snapshot'
+    }
+    if manifest_end < target_date and not snapshot_bridge:
         result['status'] = 'BLOCKED_STALE_ARCHIVE'
         result['stale_archive'] = True
+    elif manifest_end > target_date or not watermark_matches:
+        result['status'] = 'BLOCKED_ARCHIVE_WATERMARK_MISMATCH'
+        result['stale_archive'] = True
+
     market_dates = sorted({d for rows in series.values() for d in rows if d <= target_date})
-    if target_date not in market_dates:
+    if snapshot_bridge and target_date not in market_dates:
         market_dates.append(target_date)
         market_dates.sort()
     result['market_session_count'] = len(market_dates)
@@ -180,12 +200,16 @@ def validate_history_integrity(series, manifest, target_date, min_bars=61):
             result['symbols_missing_sessions'] += 1
             if len(result['examples']) < 20:
                 result['examples'].append({'stock_id': sid, 'missing_dates': missing[-10:]})
-    # A gap in one symbol must exclude that symbol from scoring, not block the
-    # entire market archive. score_stock() independently requires all exact
-    # 61 observed market sessions, so incomplete symbols never receive a score.
     result['symbols_excluded_due_to_gaps'] = result['symbols_missing_sessions']
     result['symbol_gap_policy'] = 'exclude_incomplete_symbols_individually'
     result['required_sessions'] = required
+    # Keep the legacy PASS contract for a usable market calendar. Per-symbol
+    # exclusions are reported separately and enforced by score_stock().
+    result['status_detail'] = (
+        'PASS_WITH_SYMBOL_EXCLUSIONS'
+        if result['status'] == 'PASS' and result['symbols_missing_sessions']
+        else result['status']
+    )
     return result
 
 def build(date=None):
@@ -194,19 +218,22 @@ def build(date=None):
     legacy_latest_path = ROOT / 'data' / 'latest.json'
     legacy_latest = json.loads(legacy_latest_path.read_text(encoding='utf-8')) if legacy_latest_path.exists() else {}
     date = date or v2.get('trade_date') or legacy_latest.get('trade_date') or max((max(x) for x in series.values() if x), default=None)
-    # Overlay the latest TWSE official snapshot so the newest trading session is represented
-    # even when the historical archive has not yet been incrementally extended.
+    # Only valid ordinary-stock rows from the exact official snapshot date may bridge the final session.
+    snapshot_stock_ids = set()
     for r in legacy_latest.get('rows', []):
         sid = str(r.get('stock_id', '')).strip()
         if len(sid) == 4 and sid.isdigit() and not sid.startswith('0') and str(r.get('date', ''))[:10] == date:
             try:
                 close = float(r.get('close') or 0); money = float(r.get('Trading_money') or r.get('money') or 0)
                 if close > 0:
-                    series[sid][date] = (close, money); names[sid] = str(r.get('stock_name') or sid)
+                    series[sid][date] = (close, money)
+                    names[sid] = str(r.get('stock_name') or sid)
+                    snapshot_stock_ids.add(sid)
             except (ValueError, TypeError):
                 pass
     if not date: raise RuntimeError('No usable trading date')
-    integrity = validate_history_integrity(series, manifest, date, 61)
+    integrity = validate_history_integrity(series, manifest, date, 61, snapshot_stock_ids)
+    scoring_integrity_ok = integrity['status'] == 'PASS'
     industry_map, industry_fn, classification_source = load_industry_map()
     stocks = []
     for sid, values in series.items():
@@ -217,9 +244,9 @@ def build(date=None):
             except Exception: ind = None
         ind = INDUSTRY_CODES.get(str(ind).zfill(2), ind) if str(ind).isdigit() else ind
         ind = ind or '未分類'
-        item = score_stock(sid, name, ind, values, date, integrity.get('required_sessions')) if integrity['status'] == 'PASS' else None
+        item = score_stock(sid, name, ind, values, date, integrity.get('required_sessions')) if scoring_integrity_ok else None
         if item: stocks.append(item)
-    if not stocks and integrity['status'] == 'PASS':
+    if not stocks and scoring_integrity_ok:
         raise RuntimeError('No stocks passed 61-session completeness and 20-day liquidity checks')
     groups = defaultdict(list)
     for s in stocks:
@@ -261,9 +288,9 @@ def build(date=None):
         }
     v2_rows = v2.get('rows', [])
     tpex_rows = [r for r in v2_rows if r.get('market') == 'tpex']
-    payload = {'schema_version': '2.0.5', 'status': 'ready_with_market_coverage_limit' if integrity['status'] == 'PASS' else integrity['status'], 'trade_date': date,
+    payload = {'schema_version': '2.0.5', 'status': 'ready_with_market_coverage_limit' if scoring_integrity_ok else integrity['status'], 'trade_date': date,
         'generated_at': datetime.now(timezone.utc).isoformat(), 'universe': 'TWSE history-scored candidate stocks with >=61 daily bars and >=NT$30M 20-session average trading value; TPEx pending history integration',
-        'filters': {'minimum_history_bars': 61, 'minimum_20d_average_trading_value_twd': MIN_AVG_VALUE, 'strict_session_completeness': True},
+        'filters': {'minimum_history_bars': 61, 'minimum_20d_average_trading_value_twd': MIN_AVG_VALUE, 'strict_session_completeness': True, 'official_snapshot_bridge': True},
         'history_integrity': integrity,
         'coverage': {'twse_scored_stocks': len(stocks), 'tpex_current_snapshot_rows': len(tpex_rows), 'tpex_historical_scoring': 'pending', 'industries_with_fewer_than_5_stocks': sum(1 for x in sectors if x['stock_count'] < 5),
                      'industries_with_5_to_9_stocks': sum(1 for x in sectors if 5 <= x['stock_count'] < 10),
@@ -278,7 +305,7 @@ def build(date=None):
         'market_baseline': {'avg_ret5_pct': round(market_ret5, 2), 'avg_ret20_pct': round(market_ret20, 2)},
         'industry_formula_pct': {'up_breadth': 25, 'relative_strength_20d': 20, 'money_growth': 15, 'moving_average_trend': 20, 'average_short_score': 10, 'average_swing_score': 10},
         'sector_ranking': sectors, 'stocks_by_industry': sector_members,
-        'notes': ['V2.0.5 strict archive watermark + per-symbol session gate and standardized scores: plan, research, test-first, implement, review, verify, record.', '產業少於5檔標記樣本不足；5至9檔標記低樣本觀察；10檔以上才列正式產業排名。', '未分類股票僅供診斷，不納入產業強度排名。分類覆蓋率低於90%時標記 BLOCKED_LOW_COVERAGE。', '產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。', '個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。', 'TPEx 歷史日K尚未完成官方端點與欄位驗證，因此上櫃資料不納入歷史評分；不得以當日快照替代歷史資料。', '分類覆蓋率以本次實際評分股票為分母；官方分類來源與未分類數量均明確輸出。', '成交金額成長率保留原始值供診斷，產業強度分數採有界值避免極端值主導。', '短線與波段分數採固定區間正規化，短線加入追高扣分；歷史資料未通過完整性閘門時不發布個股排名。']}
+        'notes': ['V2.0.8 verified official snapshot may bridge only the final session; incomplete symbols are excluded individually and older history gaps are never estimated.', 'V2.0.5 strict archive watermark + per-symbol session gate and standardized scores: plan, research, test-first, implement, review, verify, record.', '產業少於5檔標記樣本不足；5至9檔標記低樣本觀察；10檔以上才列正式產業排名。', '未分類股票僅供診斷，不納入產業強度排名。分類覆蓋率低於90%時標記 BLOCKED_LOW_COVERAGE。', '產業排名與個股排名為獨立 V2 模組，不覆寫 V1.9.9 ranking.json。', '個股分數為產業內比較用的 V2 相對分數，不等同 V1.9.9 原始分數。', 'TPEx 歷史日K尚未完成官方端點與欄位驗證，因此上櫃資料不納入歷史評分；不得以當日快照替代歷史資料。', '分類覆蓋率以本次實際評分股票為分母；官方分類來源與未分類數量均明確輸出。', '成交金額成長率保留原始值供診斷，產業強度分數採有界值避免極端值主導。', '短線與波段分數採固定區間正規化，短線加入追高扣分；歷史資料未通過完整性閘門時不發布個股排名。']}
     OUT.parent.mkdir(parents=True, exist_ok=True); OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
     INTEGRITY_OUT.write_text(json.dumps(integrity, ensure_ascii=False, indent=2), encoding='utf-8')
     return payload
