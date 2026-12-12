@@ -1,10 +1,14 @@
 {
-  "status": "BLOCKED_STALE_ARCHIVE",
+  "status": "PASS",
   "target_date": "2026-12-11",
   "manifest_end_date": "2026-12-10",
+  "latest_archived_date": "2026-12-10",
   "market_session_count": 736,
   "checked_symbols": 1089,
-  "stale_archive": true,
+  "stale_archive": false,
+  "snapshot_bridge": true,
+  "snapshot_date": "2026-12-11",
+  "snapshot_stock_count": 1089,
   "symbols_missing_sessions": 62,
   "examples": [
     {
@@ -180,7 +184,7 @@
       ]
     }
   ],
-  "calendar_basis": "union_of_observed_market_daily_bars",
+  "calendar_basis": "union_of_observed_market_daily_bars_plus_verified_official_snapshot",
   "symbols_excluded_due_to_gaps": 62,
   "symbol_gap_policy": "exclude_incomplete_symbols_individually",
   "required_sessions": [
@@ -245,5 +249,6 @@
     "2026-12-09",
     "2026-12-10",
     "2026-12-11"
-  ]
+  ],
+  "status_detail": "PASS_WITH_SYMBOL_EXCLUSIONS"
 }
