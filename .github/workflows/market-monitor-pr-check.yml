@@ -1,0 +1,40 @@
+name: Market Monitor V1.0 PR Checks
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'market-monitor.js'
+      - 'styles.css'
+      - 'sw.js'
+      - 'MARKET_MONITOR_V1_SPEC.md'
+      - '.github/workflows/market-monitor-pr-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frontend-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check monitor JavaScript syntax
+        run: node --check market-monitor.js
+      - name: Verify monitor view and data contract references
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path('index.html').read_text(encoding='utf-8')
+          js = Path('market-monitor.js').read_text(encoding='utf-8')
+          required_html = ['data-view="monitor"', 'id="view-monitor"', 'monitorIndexSelect',
+                           'monitorChipCards', 'monitorRiskGauge', 'monitorStockList',
+                           'monitorETFList', 'monitorScheduleStatus']
+          missing = [x for x in required_html if x not in html]
+          if missing:
+              raise SystemExit('Missing monitor UI: ' + ', '.join(missing))
+          for key in ['data/market_monitor.json', 'indices', 'chips', 'risk', 'stocks', 'etf']:
+              if key not in js:
+                  raise SystemExit('Missing frontend data contract reference: ' + key)
+          print('PASS: monitor view and data contract references')
+          PY
