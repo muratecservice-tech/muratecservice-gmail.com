@@ -84,8 +84,8 @@
   function bind() {
     $('monitorIndexSelect')?.addEventListener('change',renderIndex);
     $('monitorRefreshBtn')?.addEventListener('click',load);
-    $('monitorAddStockBtn')?.addEventListener('click',()=>{const id=$('monitorStockInput').value.trim();if(!/^\\d{4,6}$/.test(id))return alert('請輸入 4–6 碼股票代號');const a=readLocal();if(!a.stocks.includes(id))a.stocks.push(id);writeLocal(a);window.__monitorSelectedStock=id;$('monitorStockInput').value='';renderStocks()});
-    $('monitorAddETFBtn')?.addEventListener('click',()=>{const id=$('monitorETFInput').value.trim();if(!/^\\d{4,6}$/.test(id))return alert('請輸入 4–6 碼 ETF 代號');const a=readLocal();if(!a.etfs.includes(id))a.etfs.push(id);writeLocal(a);window.__monitorSelectedETF=id;$('monitorETFInput').value='';renderEtfs()});
+    $('monitorAddStockBtn')?.addEventListener('click',()=>{const id=$('monitorStockInput').value.trim();if(!/^\d{4,6}$/.test(id))return alert('請輸入 4–6 碼股票代號');const a=readLocal();if(!a.stocks.includes(id))a.stocks.push(id);writeLocal(a);window.__monitorSelectedStock=id;$('monitorStockInput').value='';renderStocks()});
+    $('monitorAddETFBtn')?.addEventListener('click',()=>{const id=$('monitorETFInput').value.trim();if(!/^\d{4,6}$/.test(id))return alert('請輸入 4–6 碼 ETF 代號');const a=readLocal();if(!a.etfs.includes(id))a.etfs.push(id);writeLocal(a);window.__monitorSelectedETF=id;$('monitorETFInput').value='';renderEtfs()});
     document.querySelectorAll('[data-monitor-stock-tab]').forEach(b=>b.addEventListener('click',()=>{stockTab=b.dataset.monitorStockTab;document.querySelectorAll('[data-monitor-stock-tab]').forEach(x=>x.classList.toggle('active',x===b));renderStocks()}));
   }
   document.addEventListener('click',e=>{const b=e.target.closest('[data-view="monitor"],[data-goto="monitor"]');if(b)setTimeout(load,0);});
