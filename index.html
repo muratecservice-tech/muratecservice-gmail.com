@@ -10,7 +10,7 @@
 <header class="topbar"><div><div class="eyebrow">PERSONAL STOCK WORKSTATION</div><h1>台股 AI 智慧投資</h1><p id="subtitle">V2.0.6 全市場版｜產業強度・短線波段・個股評估</p></div><button id="installBtn" class="ghost hidden">安裝</button></header>
 <section class="status-strip"><span id="dataStatus">本機資料庫尚未建立</span><span id="todayLabel"></span></section>
 <nav class="tabs" id="tabs">
- <button class="tab active" data-view="v2home">V2 總覽</button><button class="tab" data-view="v2industry">產業強度</button><button class="tab" data-view="v2market">全市場 V2</button><button class="tab" data-view="home">舊版總覽</button><button class="tab" data-view="market">舊版 TOP 10</button><button class="tab" data-view="entry">進場決策</button><button class="tab" data-view="chart">K線工作台</button><button class="tab" data-view="watchlist">我的追蹤</button><button class="tab" data-view="backtest">三年回測</button><button class="tab" data-view="more">其他分析</button><button class="tab" data-view="global">美股／產業輪動</button><button class="tab" data-view="settings">設定</button>
+ <button class="tab active" data-view="v2home">V2 總覽</button><button class="tab" data-view="v2industry">產業強度</button><button class="tab" data-view="v2market">全市場 V2</button><button class="tab" data-view="monitor">股市監控</button><button class="tab" data-view="home">舊版總覽</button><button class="tab" data-view="market">舊版 TOP 10</button><button class="tab" data-view="entry">進場決策</button><button class="tab" data-view="chart">K線工作台</button><button class="tab" data-view="watchlist">我的追蹤</button><button class="tab" data-view="backtest">三年回測</button><button class="tab" data-view="more">其他分析</button><button class="tab" data-view="global">美股／產業輪動</button><button class="tab" data-view="settings">設定</button>
 </nav>
 <main>
 <section class="view active v2-view" id="view-v2home">
@@ -39,6 +39,17 @@
  <div class="v2-page-head"><span class="v2-kicker-dark">FULL MARKET SCREENER</span><h2>全市場 V2 個股排名</h2><p>上市股票依目前已保存歷史日 K 與20日平均成交金額門檻評分。上櫃股票在歷史資料完成前獨立標示。</p></div>
  <div class="v2-panel"><div class="v2-panel-head"><h3>排名模式</h3><div class="v2-controls"><select id="v2MarketMode"><option value="short">短線 TOP 10</option><option value="swing">波段 TOP 10</option></select><span id="v2MarketMeta" class="v2-muted">讀取中</span></div></div><div id="v2MarketTable" class="table-wrap"><div class="empty">等待 V2 個股排名</div></div></div>
  <div class="v2-panel"><div class="v2-panel-head"><h3>市場涵蓋範圍</h3></div><div id="v2MarketCoverage" class="v2-quality-note"></div></div>
+</section>
+<section class="view monitor-view" id="view-monitor">
+ <div class="page-title"><span class="pill">MARKET MONITOR · V1.0</span><h2>股市全景監控中心</h2><p>指數、籌碼、大盤風險、個股追蹤與 ETF 資訊集中檢視。資料依來源分別標示交易日與更新時間。</p></div>
+ <div class="monitor-toolbar card"><div><strong>資料批次</strong><div id="monitorBatchStatus" class="muted small">等待每日 22:00 雲端資料批次</div></div><button id="monitorRefreshBtn" class="small-btn">重新讀取</button></div>
+ <div class="card"><div class="section-head"><h3>① 市場指數</h3><span id="monitorIndexMeta" class="muted small">尚未載入</span></div><div class="monitor-index-select"><label>選擇指數<select id="monitorIndexSelect"><option value="taiex">加權指數</option><option value="tpex">櫃買指數</option><option value="txf">台指期夜盤</option></select></label></div><div id="monitorIndexCards" class="monitor-index-grid"><div class="empty">等待官方指數資料</div></div><div id="monitorIndexChart" class="monitor-chart-note muted small">指數歷史走勢資料尚未發布。</div></div>
+ <div class="card"><div class="section-head"><h3>② 市場籌碼</h3><span id="monitorChipDate" class="muted small">資料日期：—</span></div><div id="monitorChipCards" class="monitor-stat-grid"><div class="empty">等待三大法人及融資資料</div></div><p id="monitorMarginNote" class="muted small">融資維持率會標示計算方法；若官方資料不足，將顯示未提供，不以融資餘額冒充維持率。</p></div>
+ <div class="card"><div class="section-head"><h3>③ 大盤風險儀表</h3><span id="monitorRiskDate" class="muted small">資料日期：—</span></div><div id="monitorRiskGauge" class="monitor-risk"><div class="empty">等待風險模型資料</div></div><div id="monitorRiskFactors" class="monitor-risk-factors"></div><p class="muted small">風險分數為市場狀態觀察工具，不是報酬預測或自動買賣訊號。</p></div>
+ <div class="card"><div class="section-head"><h3>④ 個股追蹤清單</h3><span class="muted small">本機保存，不影響既有追蹤資料</span></div><div class="monitor-add-row"><input id="monitorStockInput" inputmode="numeric" maxlength="6" placeholder="輸入股票代號，例如 2330"><button id="monitorAddStockBtn" class="primary">加入</button></div><div class="monitor-watch-tabs"><button class="active" data-monitor-stock-tab="fundamental">基本面</button><button data-monitor-stock-tab="chip">籌碼</button><button data-monitor-stock-tab="technical">技術線型</button></div><div id="monitorStockList" class="monitor-list"><div class="empty">請加入股票代號，建立監控清單。</div></div><div id="monitorStockDetail" class="monitor-detail muted small">選擇股票後顯示分析。</div></div>
+ <div class="card"><div class="section-head"><h3>⑤ ETF 監控</h3><span id="monitorETFDate" class="muted small">資料日期：—</span></div><div class="monitor-add-row"><input id="monitorETFInput" inputmode="numeric" maxlength="6" placeholder="輸入 ETF 代號，例如 0050"><button id="monitorAddETFBtn" class="primary">加入 ETF</button></div><div id="monitorETFList" class="monitor-list"><div class="empty">尚未加入 ETF。</div></div><div id="monitorETFDetail" class="monitor-detail muted small">顯示市價／淨值折溢價、配息、成分股及持股比例。</div><div class="muted small">ETF 淨值、配息與持股揭露頻率依投信公告；各項資料會分別顯示日期與來源。</div></div>
+ <div class="card"><div class="section-head"><h3>⑥ 每日更新設定</h3><span class="tag blue">22:00 台灣時間</span></div><p class="muted">每日集中更新行情、籌碼、指數、ETF 與風險分析，完成後一次發布 JSON。手機開啟時讀取同一份雲端資料，不逐頁重複呼叫 API。</p><div id="monitorScheduleStatus" class="muted small">排程尚未啟用；等待雲端工作流程部署。</div></div>
+ <div class="card"><h3>資料來源與限制</h3><div id="monitorSourceStatus" class="muted small">等待資料來源驗證報告。</div></div>
 </section>
 <section class="view" id="view-home">
  <div class="hero"><div><span class="pill">V1.9.15 · FULL MARKET ASSESSMENT</span><h2>AI 起漲型 TOP 10</h2><p>只追蹤 TWSE 上市股票｜短線 5–20 個交易日｜手機與電腦共用同一套評分</p></div><div class="hero-icon">📈</div></div>
@@ -128,5 +139,5 @@
 </main>
 <footer>V1.9.15 Full Market Assessment · TWSE Listed Only · AI 起漲型 TOP 10<br><span>僅供個人研究參考，不構成投資建議或自動下單指令。</span></footer>
 <div id="toast" class="toast"></div>
-<script src="supabase-config.js"></script><script src="app.js?v=20600"></script>
+<script src="supabase-config.js"></script><script src="app.js?v=20700"></script><script src="market-monitor.js?v=10000"></script>
 </body></html>

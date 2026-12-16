@@ -191,3 +191,13 @@ main{max-width:1180px;padding:20px 18px 42px}
  .v2-page-head h2{font-size:23px}
 }
 @media(max-width:390px){.v2-stock-row{grid-template-columns:24px minmax(65px,1fr) 85px 48px;gap:5px}.v2-stock-name b{font-size:12px}.v2-stock-price small{font-size:9px}}
+
+
+/* Market Monitor V1.0 */
+.monitor-view .card{padding:16px}.monitor-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.monitor-index-select{max-width:320px;margin:12px 0}.monitor-index-grid,.monitor-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.monitor-stat{min-width:0;padding:12px;border:1px solid var(--line);border-radius:11px;background:#f8fbfe}.monitor-stat small,.monitor-stat span{display:block;color:var(--muted);font-size:11px}.monitor-stat strong{display:block;font-size:20px;margin:4px 0;overflow-wrap:anywhere}
+.monitor-risk{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:18px}.monitor-risk-number{width:100px;height:100px;border:9px solid #d7e5f3;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:900;color:var(--navy)}.monitor-risk-factors{margin-top:12px}
+.monitor-add-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.monitor-add-row input{margin:0}.monitor-watch-tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}.monitor-watch-tabs button{white-space:nowrap}.monitor-watch-tabs button.active{background:var(--navy);color:#fff}
+.monitor-symbol{margin:4px;padding:7px 12px;border-radius:20px}.monitor-symbol.remove{background:#fff0f1;color:#a01f38}.monitor-list{margin:10px 0}.monitor-detail{margin-top:12px}.monitor-chart-note{padding:10px;background:#f4f7fb;border-radius:9px}
+@media(min-width:700px){.monitor-index-grid,.monitor-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.monitor-view .card{padding:22px}}
