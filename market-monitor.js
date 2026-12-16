@@ -38,7 +38,12 @@
   function renderRisk() {
     const x=pack?.risk||{};
     $('monitorRiskDate').textContent='資料日期：'+(x.trade_date||'—');
-    if(x.score==null){$('monitorRiskGauge').innerHTML=empty('風險分數尚未通過資料完整性檢查。');$('monitorRiskFactors').textContent='';return;}
+    if(x.score==null){
+      const regime=x.market_regime_score;
+      $('monitorRiskGauge').innerHTML='<div class="monitor-risk-number">'+(regime==null?'—':fmt(regime,1))+'</div><div><strong>'+esc(x.market_regime_label||'風險模型待建立')+'</strong><p class="muted">這是既有市場環境分數，不是風險分數；風險模型尚未完成驗證。</p><span class="tag blue">風險分數 NOT RUN</span></div>';
+      $('monitorRiskFactors').innerHTML=(x.factors||[]).map(f=>'<div class="list-row"><span>'+esc(f.name)+'</span><b>'+esc(f.value??'—')+'</b><small>'+esc(f.status||'')+'</small></div>').join('');
+      return;
+    }
     const n=Math.max(0,Math.min(100,Number(x.score))), label=x.label||'觀察中';
     $('monitorRiskGauge').innerHTML='<div class="monitor-risk-number">'+fmt(n,0)+'</div><div><strong>'+esc(label)+'</strong><p class="muted">0 代表較低風險；100 代表較高風險</p><div class="progress"><div style="width:'+n+'%"></div></div></div>';
     $('monitorRiskFactors').innerHTML=(x.factors||[]).map(f=>'<div class="list-row"><span>'+esc(f.name)+'</span><b>'+esc(f.value??'—')+'</b><small>'+esc(f.status||'')+'</small></div>').join('');
