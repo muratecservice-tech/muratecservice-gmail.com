@@ -60,7 +60,8 @@
   function renderStockDetail(x,tab) {
     const fields=tab==='fundamental'?['營收年增率','EPS','本益比','股價淨值比','殖利率']:tab==='chip'?['外資買賣超','投信買賣超','自營商買賣超','融資餘額','融券餘額']:['收盤價','MA5','MA20','MA60','RSI','MACD','5日漲幅','20日漲幅'];
     const values=x[tab]||{};
-    return '<div class="list-row"><b>'+esc(x.name||x.stock_id)+'</b><small>'+esc(x.trade_date||'')+'</small></div>'+fields.map(k=>'<div class="list-row"><span>'+esc(k)+'</span><b>'+esc(values[k]??'—')+'</b></div>').join('')+'<p class="muted small">'+esc(x.source||'')+'｜'+esc(x.note||'資料依官方公告更新')</p>';
+    const rows=fields.map(k => `<div class="list-row"><span>${esc(k)}</span><b>${esc(values[k] ?? '—')}</b></div>`).join('');
+    return `<div class="list-row"><b>${esc(x.name || x.stock_id)}</b><small>${esc(x.trade_date || '')}</small></div>${rows}<p class="muted small">${esc(x.source || '')}｜${esc(x.note || '資料依官方公告更新')}</p>`;
   }
   function renderEtfs() {
     const list=readLocal().etfs;
